@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../ui/components/svg_icon.dart';
+import '../../../ui/theme/colors.dart';
+import '../../../ui/theme/typography.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../../livestock/domain/livestock_repository.dart';
 import '../../livestock/presentation/animal_screens.dart';
@@ -207,6 +211,7 @@ class _ClinicalActionDialogState extends State<ClinicalActionDialog> {
     final name = _name.text.trim();
     final content = _content.text.trim();
     final scheduledAt = visitLocalMillis(_date, _time);
+    final selectedDate = DateTime.tryParse(_date);
     final valid = switch (action) {
       ClinicalAction.treatment => treatmentValid(
         CareTreatment(name: name, description: content, date: _date),
@@ -227,77 +232,270 @@ class _ClinicalActionDialogState extends State<ClinicalActionDialog> {
             content.isNotEmpty &&
             content.length <= 255,
     };
-    return AlertDialog(
-      scrollable: true,
-      title: Text(widget.title),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (named)
-            TextField(
-              controller: _name,
-              maxLength: ClinicalTextLimits.short,
-              decoration: InputDecoration(
-                labelText: action == ClinicalAction.treatment
-                    ? l.cl_treatment_name
-                    : l.cl_vaccine_name,
+    final dateLabel = switch (action) {
+      ClinicalAction.treatment => l.cl_treatment_date,
+      ClinicalAction.vaccination => l.cl_vaccine_date,
+      _ => l.vis_date,
+    };
+    final contentHint = switch (action) {
+      ClinicalAction.treatment => l.cl_treatment_detail_hint,
+      ClinicalAction.vaccination => l.cl_vaccine_notes_hint,
+      ClinicalAction.instructions => l.cl_care_hint,
+      ClinicalAction.followUp => l.vis_reason_hint,
+    };
+    return Dialog(
+      insetPadding: const EdgeInsets.all(22),
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 332, maxHeight: 620),
+        child: Padding(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              Text(
+                widget.title,
+                textAlign: TextAlign.center,
+                style: poppinsStyle(
+                  fontSize: 20,
+                  height: 25,
+                  fontWeight: FontWeight.w700,
+                  color: primaryGreen,
+                ),
               ),
-              onChanged: (_) => setState(() {}),
-            ),
-          TextField(
-            controller: _content,
-            decoration: InputDecoration(labelText: contentLabel),
-            maxLines: 3,
-            maxLength: switch (action) {
-              ClinicalAction.followUp => 255,
-              ClinicalAction.treatment =>
-                ClinicalTextLimits.treatmentDescription,
-              ClinicalAction.vaccination => ClinicalTextLimits.vaccinationNotes,
-              ClinicalAction.instructions => ClinicalTextLimits.careContent,
-            },
-            onChanged: (_) => setState(() {}),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 10,
+                    children: [
+                      if (named)
+                        ClinicalInput(
+                          controller: _name,
+                          enabled: true,
+                          maxLength: ClinicalTextLimits.short,
+                          label: action == ClinicalAction.treatment
+                              ? l.cl_treatment_name
+                              : l.cl_vaccine_name,
+                          hint: action == ClinicalAction.treatment
+                              ? l.cl_treatment_hint
+                              : l.cl_vaccine_hint,
+                          onChanged: (_) => setState(() {}),
+                        ),
+                      if (action != ClinicalAction.instructions)
+                        ClinicalPicker(
+                          tag: 'clinical_action_date',
+                          label: dateLabel,
+                          value: selectedDate == null
+                              ? l.vis_date_hint
+                              : DateFormat.yMMMd(l.localeName)
+                                    .format(selectedDate),
+                          hasValue: selectedDate != null,
+                          icon: 'link_calendar_official',
+                          onTap: () async {
+                            final day = await showCivilDatePicker(
+                              context,
+                              selection: _date,
+                              maxDate: action == ClinicalAction.followUp
+                                  ? null
+                                  : clinicalDateLimit(),
+                            );
+                            if (mounted && day != null) {
+                              setState(() => _date = day);
+                            }
+                          },
+                        ),
+                      if (action == ClinicalAction.followUp)
+                        ClinicalPicker(
+                          tag: 'clinical_action_time',
+                          label: l.vis_time,
+                          value: _time.isEmpty ? '--:--' : _time,
+                          hasValue: _time.isNotEmpty,
+                          icon: 'visit_clock_official',
+                          onTap: () async {
+                            final time = await showCivilTimePicker(
+                              context,
+                              _time,
+                            );
+                            if (mounted && time != null) {
+                              setState(() => _time = time);
+                            }
+                          },
+                        ),
+                      ClinicalInput(
+                        controller: _content,
+                        enabled: true,
+                        label: contentLabel,
+                        hint: contentHint,
+                        multiline: true,
+                        maxLength: switch (action) {
+                          ClinicalAction.followUp => 255,
+                          ClinicalAction.treatment =>
+                            ClinicalTextLimits.treatmentDescription,
+                          ClinicalAction.vaccination =>
+                            ClinicalTextLimits.vaccinationNotes,
+                          ClinicalAction.instructions =>
+                            ClinicalTextLimits.careContent,
+                        },
+                        onChanged: (_) => setState(() {}),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Row(
+                spacing: 9,
+                children: [
+                  Expanded(
+                    child: LsAction(
+                      l.lk_cancel,
+                      onPressed: Navigator.of(context).pop,
+                    ),
+                  ),
+                  Expanded(
+                    child: LsAction(
+                      l.cl_save,
+                      primary: true,
+                      enabled: valid,
+                      onPressed: () => Navigator.of(context).pop(
+                        ClinicalActionEntry(name, content, _date, scheduledAt),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-          if (action != ClinicalAction.instructions)
-            TextButton(
-              onPressed: () async {
-                final day = await showCivilDatePicker(
-                  context,
-                  selection: _date,
-                  maxDate: action == ClinicalAction.followUp
-                      ? null
-                      : clinicalDateLimit(),
-                );
-                if (mounted && day != null) setState(() => _date = day);
-              },
-              child: Text(
-                _date.isEmpty ? l.vis_date : '${l.vis_date} · $_date',
-              ),
-            ),
-          if (action == ClinicalAction.followUp)
-            TextButton(
-              onPressed: () async {
-                final time = await showCivilTimePicker(context, _time);
-                if (mounted && time != null) setState(() => _time = time);
-              },
-              child: Text(
-                _time.isEmpty ? l.vis_time : '${l.vis_time} · $_time',
-              ),
-            ),
-        ],
+        ),
       ),
-      actions: [
-        TextButton(
-          onPressed: Navigator.of(context).pop,
-          child: Text(l.lk_cancel),
-        ),
-        FilledButton(
-          onPressed: valid
-              ? () => Navigator.of(context)
-                    .pop(ClinicalActionEntry(name, content, _date, scheduledAt))
-              : null,
-          child: Text(l.cl_save),
-        ),
-      ],
     );
   }
+}
+
+class ClinicalInput extends StatelessWidget {
+  const ClinicalInput({
+    super.key,
+    required this.controller,
+    required this.enabled,
+    required this.label,
+    required this.hint,
+    required this.maxLength,
+    required this.onChanged,
+    this.multiline = false,
+  });
+
+  final TextEditingController controller;
+  final bool enabled;
+  final String label;
+  final String hint;
+  final int maxLength;
+  final ValueChanged<String> onChanged;
+  final bool multiline;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 4,
+    children: [
+      ExcludeSemantics(child: LsText(label, size: 12)),
+      Semantics(
+        label: label,
+        child: TextField(
+          controller: controller,
+          enabled: enabled,
+          minLines: multiline ? 3 : 1,
+          maxLines: multiline ? 5 : 1,
+          maxLength: maxLength,
+          onChanged: onChanged,
+          style: poppinsStyle(
+            fontSize: 12,
+            height: 19,
+            color: LivestockVisuals.ink,
+          ),
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: poppinsStyle(fontSize: 12, color: neutralSlate),
+            counterStyle: poppinsStyle(
+              fontSize: 10,
+              color: LivestockVisuals.secondary,
+            ),
+            constraints: BoxConstraints(minHeight: multiline ? 86 : 56),
+            isDense: true,
+            filled: true,
+            fillColor: LivestockVisuals.pale,
+            contentPadding: EdgeInsets.symmetric(
+              horizontal: 13,
+              vertical: multiline ? 13 : 18.5,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(13),
+              borderSide: BorderSide.none,
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+class ClinicalPicker extends StatelessWidget {
+  const ClinicalPicker({
+    super.key,
+    required this.tag,
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.hasValue,
+    required this.onTap,
+  });
+
+  final String tag;
+  final String label;
+  final String value;
+  final String icon;
+  final bool hasValue;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 6,
+    children: [
+      LsText(label, size: 12),
+      Semantics(
+        label: label,
+        child: TextButton(
+          key: ValueKey(tag),
+          onPressed: onTap,
+          style: TextButton.styleFrom(
+            backgroundColor: LivestockVisuals.pale,
+            minimumSize: const Size(0, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: LsText(
+                  value,
+                  size: 12,
+                  color: hasValue ? LivestockVisuals.ink : neutralSlate,
+                ),
+              ),
+              SvgIcon(
+                icon,
+                size: icon == 'visit_clock_official' ? 16 : 20,
+                color: neutralSlate,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
 }

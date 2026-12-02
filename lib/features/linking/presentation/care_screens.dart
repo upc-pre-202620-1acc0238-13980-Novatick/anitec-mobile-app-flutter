@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../l10n/app_localizations.dart';
@@ -148,6 +149,7 @@ class _CareDetailScreenState extends State<CareDetailScreen> {
     try {
       final entry = await showDialog<ClinicalActionEntry>(
         context: context,
+        barrierColor: Colors.black.withValues(alpha: 0.44),
         builder: (_) => ClinicalActionDialog(action: action, care: care, title: title),
       );
       if (!mounted || entry == null) return;
@@ -417,6 +419,9 @@ class _CareFormScreenState extends State<CareFormScreen> {
     if (_title.text != form.title) _title.text = form.title;
     if (_description.text != form.description) _description.text = form.description;
     final locked = form.busy || form.uncertain;
+    final maxDate = clinicalDateLimit();
+    final selectedDate = DateTime.tryParse(form.date);
+    final dateFormat = DateFormat.yMMMd(l.localeName);
     if (form.confirmed != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (vm.closeForm()) widget.onSaved(form.confirmed!);
@@ -431,55 +436,50 @@ class _CareFormScreenState extends State<CareFormScreen> {
       busy: locked,
       subtitle: form.editingCare ? l.cl_edit_sub : l.care_form_sub,
       children: [
-        LsText(l.care_reason, size: 12, bold: true),
-        const SizedBox(height: 6),
-        TextField(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 5,
+          children: [
+            ClinicalPicker(
+              tag: 'care_date',
+              label: l.care_date,
+              value: selectedDate == null ? l.cl_date_hint : dateFormat.format(selectedDate),
+              hasValue: selectedDate != null,
+              icon: 'link_calendar_official',
+              onTap: locked
+                  ? null
+                  : () async {
+                      final picked = await showCivilDatePicker(
+                        context,
+                        selection: form.date,
+                        maxDate: maxDate,
+                      );
+                      if (picked != null) vm.date(picked);
+                    },
+            ),
+            LsText(
+              l.care_date_help(dateFormat.format(DateTime.parse(maxDate))),
+              size: 11,
+              color: LivestockVisuals.secondary,
+            ),
+          ],
+        ),
+        ClinicalInput(
           controller: _title,
           enabled: !locked,
           maxLength: ClinicalTextLimits.short,
+          label: l.care_reason,
+          hint: l.care_reason_hint,
           onChanged: vm.title,
-          decoration: InputDecoration(hintText: l.care_reason_hint, filled: true, fillColor: LivestockVisuals.pale),
         ),
-        LsText('${l.care_description} *', size: 12, bold: true),
-        const SizedBox(height: 6),
-        TextField(
+        ClinicalInput(
           controller: _description,
           enabled: !locked,
-          maxLines: 4,
           maxLength: ClinicalTextLimits.attentionDescription,
+          multiline: true,
+          label: l.care_description,
+          hint: l.care_description_hint,
           onChanged: vm.description,
-          decoration: InputDecoration(hintText: l.care_description_hint, filled: true, fillColor: LivestockVisuals.pale),
-        ),
-        GestureDetector(
-          key: const ValueKey('care_date'),
-          onTap: locked
-              ? null
-              : () async {
-                  final picked = await showCivilDatePicker(
-                    context,
-                    selection: form.date,
-                    maxDate: clinicalDateLimit(),
-                  );
-                  if (picked != null) vm.date(picked);
-                },
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: LivestockVisuals.pale, borderRadius: BorderRadius.circular(14)),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      LsText(l.care_date, size: 10, color: neutralSlate),
-                      LsText(form.date.isEmpty ? l.cl_date_hint : form.date, size: 12, bold: true),
-                    ],
-                  ),
-                ),
-                const SvgIcon('link_calendar_official', size: 20),
-              ],
-            ),
-          ),
         ),
         const SizedBox(height: 10),
         if (!form.editingCare) ...[

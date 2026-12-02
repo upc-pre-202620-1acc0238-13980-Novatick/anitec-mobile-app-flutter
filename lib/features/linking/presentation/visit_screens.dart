@@ -302,7 +302,6 @@ class _VisitScheduleScreenState extends State<VisitScheduleScreen> {
       children: [
         VisitFormFields(vm: vm, form: form, modal: false),
         Container(
-          margin: const EdgeInsets.only(top: 10),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           decoration: BoxDecoration(color: vetShortcutBackground, borderRadius: BorderRadius.circular(12)),
           child: Row(
@@ -315,9 +314,8 @@ class _VisitScheduleScreenState extends State<VisitScheduleScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 10),
-        VisitFormFeedback(vm: vm, state: state),
-        const SizedBox(height: 10),
+        if (form.busy || form.error != null || form.uncertain)
+          VisitFormFeedback(vm: vm, state: state),
         LsAction(
           l.vis_save,
           expand: true,
@@ -448,6 +446,7 @@ class _VisitFormFieldsState extends State<VisitFormFields> {
             valueColor: form.owner == null ? neutralSlate : LivestockVisuals.ink,
             onSelect: vm.chooseOwner,
           ),
+          const SizedBox(height: 12),
           if (form.animals.loading) LsLoading(l.lk_loading),
           if (form.animals.error != null) ...[
             VisitReadError(form.animals.error!),
@@ -485,8 +484,25 @@ class _VisitFormFieldsState extends State<VisitFormFields> {
           enabled: enabled,
           maxLength: 255,
           onChanged: vm.reason,
-          decoration: InputDecoration(hintText: l.vis_reason_hint, filled: true, fillColor: LivestockVisuals.pale),
+          style: poppinsStyle(fontSize: 12, color: LivestockVisuals.ink),
+          decoration: InputDecoration(
+            labelText: l.vis_reason,
+            floatingLabelBehavior: FloatingLabelBehavior.never,
+            hintText: l.vis_reason_hint,
+            hintStyle: poppinsStyle(fontSize: 12, color: neutralSlate),
+            filled: true,
+            fillColor: LivestockVisuals.pale,
+            isDense: true,
+            counterText: '',
+            constraints: const BoxConstraints(minHeight: 48),
+            contentPadding: const EdgeInsets.all(14),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide.none,
+            ),
+          ),
         ),
+        const SizedBox(height: 12),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -556,18 +572,23 @@ class _PickerField extends StatelessWidget {
         children: [
           LsText(label, size: 12),
           const SizedBox(height: 6),
-          GestureDetector(
-            key: ValueKey(tag),
-            onTap: enabled ? onTap : null,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 48),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(color: LivestockVisuals.pale, borderRadius: BorderRadius.circular(14)),
-              child: Row(
-                children: [
-                  Expanded(child: LsText(value, size: 12, color: neutralSlate)),
-                  SvgIcon(icon, size: 18),
-                ],
+          Semantics(
+            label: label,
+            button: true,
+            enabled: enabled,
+            child: GestureDetector(
+              key: ValueKey(tag),
+              onTap: enabled ? onTap : null,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 48),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(color: LivestockVisuals.pale, borderRadius: BorderRadius.circular(14)),
+                child: Row(
+                  children: [
+                    Expanded(child: LsText(value, size: 12, color: neutralSlate)),
+                    SvgIcon(icon, size: icon == 'visit_clock_official' ? 16 : 20),
+                  ],
+                ),
               ),
             ),
           ),
