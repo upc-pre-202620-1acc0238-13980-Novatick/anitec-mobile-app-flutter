@@ -50,15 +50,21 @@ class _VeterinaryHomeState extends State<VeterinaryHome> {
   @override
   void initState() {
     super.initState();
-    _scheduleMidnight();
+    _scheduleAfterBuild();
   }
 
   @override
   void didUpdateWidget(covariant VeterinaryHome oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.revision != widget.revision) {
-      _scheduleMidnight();
+      _scheduleAfterBuild();
     }
+  }
+
+  void _scheduleAfterBuild() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _scheduleMidnight();
+    });
   }
 
   void _scheduleMidnight() {

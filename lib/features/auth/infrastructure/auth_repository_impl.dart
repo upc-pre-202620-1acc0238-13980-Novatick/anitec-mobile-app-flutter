@@ -71,7 +71,7 @@ class AuthRepositoryImpl implements AuthRepository, AuthorizedRequests {
     return text;
   }
 
-    int _expiry(Object? seconds) {
+  int _expiry(Object? seconds) {
     if (seconds is! int || seconds <= 0 || seconds > 604800) _invalid();
     return _now() + seconds * 1000;
   }
@@ -285,6 +285,7 @@ class AuthRepositoryImpl implements AuthRepository, AuthorizedRequests {
           access: _text(dto['accessToken']),
           refresh: _text(dto['refreshToken']),
           expiresAt: _expiry(dto['expiresIn']),
+          clearPending: true,
         );
         _checkEpoch(epoch);
         await _persist(updated);

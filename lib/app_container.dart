@@ -1,7 +1,9 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import 'core/network/api_client.dart';
 import 'core/session/secure_session_store.dart';
+import 'core/session/session_store.dart';
 import 'features/auth/domain/auth_repository.dart';
 import 'features/auth/infrastructure/auth_api.dart';
 import 'features/auth/infrastructure/auth_repository_impl.dart';
@@ -13,9 +15,9 @@ import 'features/livestock/infrastructure/livestock_repository_impl.dart';
 
 /// Port of the Compose `AuthContainer`; manual DI for the whole app.
 class AppContainer {
-  AppContainer() {
-    api = ApiClient();
-    store = SecureSessionStore();
+  AppContainer({Dio? dio, SessionStore? sessionStore}) {
+    api = ApiClient(dio: dio);
+    store = sessionStore ?? SecureSessionStore();
     authApi = AuthApi(api.dio);
     auth = AuthRepositoryImpl(authApi, store);
     registration = RegistrationRepositoryImpl(authApi);
@@ -35,7 +37,7 @@ class AppContainer {
   }
 
   late final ApiClient api;
-  late final SecureSessionStore store;
+  late final SessionStore store;
   late final AuthApi authApi;
   late final AuthRepositoryImpl auth;
   late final RegistrationRepositoryImpl registration;
