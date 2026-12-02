@@ -1,0 +1,74 @@
+name: anitec_mobile_app_flutter
+description: "ANITEC mobile application."
+publish_to: 'none'
+
+version: 1.0.2+4
+
+environment:
+  sdk: ^3.13.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  dio: ^5.7.0
+  flutter_secure_storage: ^9.2.2
+  flutter_svg: ^2.0.10+1
+  go_router: ^14.2.7
+  intl: any
+  provider: ^6.1.2
+  collection: ^1.19.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  generate: true
+
+  assets:
+    - assets/icons/
+    - assets/images/
+
+  fonts:
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/poppins_extralight.ttf
+          weight: 200
+        - asset: assets/fonts/poppins_extralight_italic.ttf
+          weight: 200
+          style: italic
+        - asset: assets/fonts/poppins_light.ttf
+          weight: 300
+        - asset: assets/fonts/poppins_light_italic.ttf
+          weight: 300
+          style: italic
+        - asset: assets/fonts/poppins_regular.ttf
+          weight: 400
+        - asset: assets/fonts/poppins_italic.ttf
+          weight: 400
+          style: italic
+        - asset: assets/fonts/poppins_medium.ttf
+          weight: 500
+        - asset: assets/fonts/poppins_medium_italic.ttf
+          weight: 500
+          style: italic
+        - asset: assets/fonts/poppins_semibold.ttf
+          weight: 600
+        - asset: assets/fonts/poppins_semibold_italic.ttf
+          weight: 600
+          style: italic
+        - asset: assets/fonts/poppins_bold.ttf
+          weight: 700
+        - asset: assets/fonts/poppins_bold_italic.ttf
+          weight: 700
+          style: italic
+        - asset: assets/fonts/poppins_extrabold.ttf
+          weight: 800
+        - asset: assets/fonts/poppins_extrabold_italic.ttf
+          weight: 800
+          style: italic

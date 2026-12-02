@@ -1,0 +1,744 @@
+{
+  "@@locale": "en",
+  "animal_edit_code": "Code *",
+  "animal_take_photo": "Take photo",
+  "animal_upload_photo": "Upload photo",
+  "animal_generate": "Generate code",
+  "animal_generation_unavailable": "Automatic code generation is only available during registration.",
+  "animal_preserved_farm": "Farm: {p1}. Kept when editing.",
+  "@animal_preserved_farm": {
+    "placeholders": {
+      "p1": {
+        "type": "String"
+      }
+    }
+  },
+  "animal_code_unique": "The code must be unique within your inventory.",
+  "animal_save_changes": "Save changes",
+  "animal_reload": "Reload and review",
+  "animal_conflict": "This animal changed. Reload and review the data before editing again. The change was not overwritten.",
+  "animal_mutation_uncertain": "The result could not be confirmed. Reload the data before deciding to try again; nothing will be resent automatically.",
+  "animal_deactivated": "Animal deactivated. Its history is preserved.",
+  "animal_deactivate_title": "Deactivate {p1}",
+  "@animal_deactivate_title": {
+    "placeholders": {
+      "p1": {
+        "type": "String"
+      }
+    }
+  },
+  "animal_deactivate_explanation": "The animal will leave the active inventory. Its history, care records and observations will be preserved and can be consulted at any time.",
+  "animal_form_hint": "Complete the animal details",
+  "animal_preview": "Reference image",
+  "animal_choose_species": "Select a species",
+  "animal_choose_date": "Choose birth date",
+  "animal_more": "More options",
+  "animal_edit": "Edit details",
+  "animal_deactivate": "Deactivate",
+  "animal_not_available": "Unavailable\nComing soon",
+  "animal_breed_label": "Breed",
+  "animal_birth_label": "Birth date",
+  "animal_title": "Register animal",
+  "animal_detail": "Animal profile",
+  "animal_back": "Back",
+  "animal_farm": "Farm",
+  "animal_species": "Species",
+  "animal_sex": "Sex",
+  "animal_select": "Select",
+  "animal_code": "Code (optional)",
+  "animal_auto": "Leave blank: the server generates the code",
+  "animal_name": "Name (optional)",
+  "animal_breed": "Breed (optional)",
+  "animal_birth": "Birth date (optional)",
+  "animal_date": "YYYY-MM-DD",
+  "animal_save": "Save animal",
+  "animal_invalid": "Check this field.",
+  "animal_general": "General information",
+  "animal_unknown": "Not provided",
+  "animal_male": "Male",
+  "animal_female": "Female",
+  "animal_unspecified": "Unknown",
+  "animal_duplicate": "This code is already reserved. Use another one.",
+  "animal_limit": "No inventory slots available for a new animal.",
+  "animal_validation": "Check the form fields.",
+  "animal_forbidden": "You do not have permission for this resource.",
+  "animal_missing": "The animal is not available.",
+  "animal_network": "Could not connect. Retry the query.",
+  "animal_uncertain": "Registration is unconfirmed. Check inventory before starting another registration. It will not be resent automatically.",
+  "animal_error": "Could not complete the operation.",
+  "animal_capacity": "Capacity will be checked again before saving.",
+  "animal_photo": "Placeholder image. Image upload is not available.",
+  "animal_pending": "Clinical and editing actions are not available in this batch.",
+  "animal_acknowledge": "I checked inventory - Allow a new manual attempt",
+  "care_latest": "Latest attention",
+  "care_unavailable": "The latest attention could not be loaded.",
+  "care_empty": "No attentions have been recorded.",
+  "care_date": "Date *",
+  "care_reason": "Reason *",
+  "care_description": "Description *",
+  "care_form_sub": "Save the care record and its instructions",
+  "care_save": "Save attention",
+  "care_uncertain": "The result could not be confirmed. Do not submit again: return to the animal and check with the person responsible before another attempt.",
+  "care_detail": "Attention details",
+  "care_summary": "Attention summary",
+  "care_related": "Related attention",
+  "care_date_read": "Date",
+  "care_history": "Care history",
+  "care_view_all": "View all",
+  "care_animal_context": "{p1} · {p2}",
+  "@care_animal_context": {
+    "placeholders": {
+      "p1": {
+        "type": "String"
+      },
+      "p2": {
+        "type": "String"
+      }
+    }
+  },
+  "care_byline": "{p1} · {p2}",
+  "@care_byline": {
+    "placeholders": {
+      "p1": {
+        "type": "String"
+      },
+      "p2": {
+        "type": "String"
+      }
+    }
+  },
+  "care_vet": "Attending veterinarian",
+  "care_treatments": "Treatments provided",
+  "care_no_treatments": "No treatments were recorded for this visit.",
+  "care_vaccinations": "Vaccinations administered",
+  "care_no_vaccinations": "No vaccinations were recorded for this visit.",
+  "care_instructions": "Care instructions",
+  "care_no_instructions": "No care instructions were recorded for this visit.",
+  "care_view_all_count": "View all ({p1})",
+  "@care_view_all_count": {
+    "placeholders": {
+      "p1": {
+        "type": "int"
+      }
+    }
+  },
+  "lk_all_farms": "All farms",
+  "lk_filter_farm": "Farm",
+  "care_animal": "Animal *",
+  "care_description_hint": "Describe the care provided",
+  "care_farmer": "Farmer *",
+  "care_no_farmers": "There are no linked farmers.",
+  "care_reason_hint": "E.g. General checkup",
+  "care_select_animal": "Select animal",
+  "care_select_farmer": "Select farmer",
+  "care_target_required": "Select the farmer and animal.",
+  "fv_subtitle": "Scheduled visits for your farms",
+  "fv_empty": "Your upcoming visits will appear here",
+  "fv_type": "Activity type",
+  "fv_control": "Follow-up",
+  "lk_my_day": "MY DAY",
+  "lk_home_sub": "Your links, all in one place",
+  "lk_linked_farmers": "linked farmers",
+  "lk_review_invites": "Review them to start collaborating",
+  "lk_shortcuts": "Quick access",
+  "lk_upcoming_empty": "Your upcoming visits will appear here",
+  "lk_agenda_soon": "Agenda coming soon",
+  "lk_veterinarian_role": "Veterinarian",
+  "lk_farmer_role": "Farmer",
+  "acct_sub": "Details and preferences",
+  "acct_account": "Account",
+  "acct_plan": "My subscription",
+  "acct_plan_sub": "Review your plan and subscription status.",
+  "acct_edit": "Edit profile",
+  "acct_edit_sub": "Update your photo and personal details.",
+  "acct_preferences": "Preferences",
+  "acct_notifications": "Notifications",
+  "acct_notifications_sub": "Choose the notifications you want to receive.",
+  "acct_legal": "Help and legal",
+  "acct_help": "Help and contact",
+  "acct_help_sub": "Find answers or contact us.",
+  "acct_terms": "Terms and conditions",
+  "acct_terms_sub": "Read the ANITEC terms of use.",
+  "acct_privacy": "Privacy policy",
+  "acct_privacy_sub": "Learn how your information is used and protected.",
+  "acct_edit_photo": "Edit photo",
+  "acct_more": "View more",
+  "lk_visits_today": "visits today",
+  "lk_agenda_today": "Today’s agenda",
+  "lk_view_agenda": "View agenda",
+  "lk_today_empty": "Today’s visits will appear here",
+  "lk_visit": "Visit",
+  "lk_visit_completed": "Completed",
+  "lk_visit_cancelled": "Cancelled",
+  "lk_visit_scheduled": "Scheduled",
+  "lk_action_soon": "Coming soon",
+  "lk_care_history": "Care history",
+  "lk_care_unavailable": "Care history is not available yet.",
+  "lk_schedule": "Schedule visit",
+  "lk_record_care": "Record care",
+  "lk_vets": "Veterinarians",
+  "lk_vets_sub": "Manage who can care for your livestock",
+  "lk_invite": "Invite veterinarian",
+  "lk_invite_sub": "The link becomes active once accepted",
+  "lk_email": "Email address",
+  "lk_email_hint": "veterinarian@email.com",
+  "lk_email_error": "Enter a valid email of up to 150 characters.",
+  "lk_safety": "Sending an invitation does not grant access. You can revoke access after acceptance.",
+  "lk_send": "Send invitation",
+  "lk_linked": "Linked",
+  "lk_remove": "Remove",
+  "lk_invitations": "Invitations",
+  "lk_requests": "Linking requests",
+  "lk_accept": "Accept",
+  "lk_reject": "Reject",
+  "lk_farmers": "Farmers",
+  "lk_search": "Search farmers",
+  "lk_active": "Active link",
+  "lk_pending": "Pending invitations",
+  "lk_all": "View all",
+  "lk_no_links": "There are no active links yet.",
+  "lk_no_requests": "There are no pending invitations.",
+  "lk_farmer_sub": "Linked farmer",
+  "lk_counts": "{p1} animals · {p2} farms",
+  "@lk_counts": {
+    "placeholders": {
+      "p1": {
+        "type": "int"
+      },
+      "p2": {
+        "type": "int"
+      }
+    }
+  },
+  "lk_farm_animals": "{p1} animals",
+  "@lk_farm_animals": {
+    "placeholders": {
+      "p1": {
+        "type": "int"
+      }
+    }
+  },
+  "lk_farms": "Farms",
+  "lk_since": "Since {p1}",
+  "@lk_since": {
+    "placeholders": {
+      "p1": {
+        "type": "String"
+      }
+    }
+  },
+  "lk_date": "Invited on {p1}",
+  "@lk_date": {
+    "placeholders": {
+      "p1": {
+        "type": "String"
+      }
+    }
+  },
+  "lk_request_detail": "Invites you to help care for their livestock.",
+  "lk_capacity": "{p1} / {p2} linked farmers",
+  "@lk_capacity": {
+    "placeholders": {
+      "p1": {
+        "type": "int"
+      },
+      "p2": {
+        "type": "int"
+      }
+    }
+  },
+  "lk_loading": "Loading…",
+  "lk_reload": "Refresh",
+  "lk_cancel": "Cancel",
+  "lk_remove_title": "Remove veterinarian access?",
+  "lk_remove_info": "They will lose access to your livestock. Existing history is preserved.",
+  "lk_sent": "Invitation saved. The link is awaiting acceptance.",
+  "lk_unconfirmed": "Invitation saved; email delivery could not be confirmed. The link is not active yet.",
+  "lk_accepted": "Invitation accepted. Refreshing links.",
+  "lk_rejected": "Invitation rejected.",
+  "lk_revoked": "Access revoked.",
+  "lk_network": "Could not connect. Check your connection.",
+  "lk_denied": "You do not have access to this operation.",
+  "lk_session": "Your session is unavailable. Sign in again.",
+  "lk_duplicate": "A pending invitation or active link already exists. Refresh before continuing.",
+  "lk_limit": "The plan linking limit has been reached.",
+  "lk_recipient": "This recipient cannot be invited. Check the email with the veterinarian.",
+  "lk_conflict": "The invitation changed or expired. Refresh to check its status.",
+  "lk_not_found": "This resource is no longer available. Refresh the list.",
+  "lk_retry_after": "Too many requests. Wait before trying again.",
+  "lk_error": "The operation could not be completed. Refresh to check its status.",
+  "lk_uncertain": "The result could not be confirmed. Check its status before another operation; it will not be repeated automatically.",
+  "lk_ack": "I checked the status; allow another operation",
+  "lk_no_match": "No matches found.",
+  "lk_no_farms": "No farms are available in this response.",
+  "lk_detail_lost": "This farmer is no longer in the available links.",
+  "lk_new_invite": "Prepare another invitation",
+  "lk_home": "Home",
+  "lk_profile": "My account",
+  "lk_agenda": "Schedule",
+  "lk_clinical_later": "Clinical care will be available in a later phase.",
+  "lk_sent_receipt": "Last invitation confirmed in this session",
+  "lk_pending_status": "Status when sent: pending",
+  "lk_logout": "Sign out",
+  "lk_outgoing_unavailable": "Sent invitations cannot be retrieved from this screen.",
+  "lk_capacity_label": "Plan capacity: {p1} / {p2} farmers",
+  "@lk_capacity_label": {
+    "placeholders": {
+      "p1": {
+        "type": "int"
+      },
+      "p2": {
+        "type": "int"
+      }
+    }
+  },
+  "lk_access_active": "Active access",
+  "lk_establishment": "Farm or establishment",
+  "lk_view_animals": "View animals",
+  "lk_their_animals": "Their animals",
+  "lk_no_animals": "No animals match this query.",
+  "lk_all_species": "All",
+  "lk_animals": "{p1, plural, one{{p1} animal} other{{p1} animals}}",
+  "@lk_animals": {
+    "placeholders": {
+      "p1": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "lk_farm_count": "{p1, plural, one{{p1} farm} other{{p1} farms}}",
+  "@lk_farm_count": {
+    "placeholders": {
+      "p1": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "lk_link_count": "{p1, plural, one{{p1} linked} other{{p1} linked}}",
+  "@lk_link_count": {
+    "placeholders": {
+      "p1": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "lk_pending_count": "{p1, plural, one{{p1} pending invitation} other{{p1} pending invitations}}",
+  "@lk_pending_count": {
+    "placeholders": {
+      "p1": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "ls_active_global_count": "{p1, plural, one{{p1} active animal - All farms} other{{p1} active animals - All farms}}",
+  "@ls_active_global_count": {
+    "placeholders": {
+      "p1": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "ls_active_farm_count": "{p1, plural, one{{p1} active animal - This farm} other{{p1} active animals - This farm}}",
+  "@ls_active_farm_count": {
+    "placeholders": {
+      "p1": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "ls_result_count": "{p1, plural, one{{p1} result} other{{p1} results}}",
+  "@ls_result_count": {
+    "placeholders": {
+      "p1": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "ls_inventory": "My livestock",
+  "ls_future": "Clinical and linking features are not integrated yet.",
+  "ls_pending": "Coming later",
+  "ls_capacity": "Active: {p1} / {p2} - Available slots: {p3}",
+  "@ls_capacity": {
+    "placeholders": {
+      "p1": {
+        "type": "int"
+      },
+      "p2": {
+        "type": "int"
+      },
+      "p3": {
+        "type": "int"
+      }
+    }
+  },
+  "ls_error": "Could not update. Try refreshing.",
+  "ls_stale": "Previous data; update not confirmed.",
+  "ls_all": "All statuses",
+  "ls_active": "Active",
+  "ls_inactive": "Inactive",
+  "ls_sold": "Sold",
+  "ls_dead": "Deceased",
+  "ls_refresh": "Refresh",
+  "ls_search": "Search by code or name",
+  "ls_all_farms": "All my farms",
+  "ls_all_species": "All species",
+  "ls_farms": "My farms",
+  "ls_no_farms": "No farms yet. Add a farm.",
+  "ls_no_location": "Location not recorded",
+  "ls_no_species": "The species catalog is empty.",
+  "ls_no_results": "No results",
+  "ls_no_animals": "No active animals yet",
+  "ls_animals_pending": "Animal registration and details are planned for a later batch.",
+  "ls_add_farm": "Add farm",
+  "ls_close": "Close",
+  "ls_name": "Name",
+  "ls_location": "Location",
+  "ls_uncertain": "Result unconfirmed. Close and refresh farms before trying again.",
+  "ls_form_error": "Could not save. Check the fields and try again.",
+  "ls_save": "Save",
+  "ls_cancel": "Cancel",
+  "ls_selected_farm": "Selected farm",
+  "ls_my_farm": "MY FARM",
+  "ls_greeting": "Hello, {p1}",
+  "@ls_greeting": {
+    "placeholders": {
+      "p1": {
+        "type": "String"
+      }
+    }
+  },
+  "ls_subtitle": "Check your livestock updates",
+  "ls_avatar": "Profile placeholder image",
+  "ls_tab_home": "Home",
+  "ls_tab_cattle": "Livestock",
+  "ls_tab_vets": "Veterinarians",
+  "ls_tab_profile": "My account",
+  "ls_register_animal": "Register animal",
+  "ls_loading": "Loading data…",
+  "ls_loading_inventory": "Loading inventory…",
+  "ls_saving": "Saving farm…",
+  "ls_capacity_compact": "Global capacity {p1}/{p2} - Available slots: {p3}",
+  "@ls_capacity_compact": {
+    "placeholders": {
+      "p1": {
+        "type": "int"
+      },
+      "p2": {
+        "type": "int"
+      },
+      "p3": {
+        "type": "int"
+      }
+    }
+  },
+  "ls_metric_active": "active animals",
+  "ls_metric_remaining": "available slots",
+  "ls_quick_actions": "Quick actions",
+  "ls_open_inventory": "View inventory",
+  "ls_empty_search_hint": "Try another code, name or filter.",
+  "ls_empty_inventory_hint": "Animals in this scope will appear here.",
+  "ls_clear_filters": "Clear filters",
+  "ls_farm_hint": "Organize your inventory by farm. Location is optional.",
+  "ls_name_help": "Required - Maximum 150 characters",
+  "ls_location_help": "Optional - Maximum 255 characters",
+  "ls_name_error": "Enter a name with 1 to 150 characters.",
+  "ls_location_error": "Location allows up to 255 characters.",
+  "ls_badge_active": "Active",
+  "ls_badge_inactive": "Inactive",
+  "ls_badge_sold": "Sold",
+  "ls_badge_dead": "Deceased",
+  "ls_register_short": "Register animal",
+  "ls_coming_soon": "Coming soon",
+  "ls_partial_error": "Some information could not be updated.",
+  "ls_capacity_error": "Capacity not updated.",
+  "ls_farms_error": "Farm list not updated.",
+  "ls_species_error": "Species not updated.",
+  "ls_farm_error": "Farm details not updated.",
+  "ls_inventory_error": "Inventory not updated.",
+  "ls_retry": "Retry",
+  "ls_invite_vet": "Invite veterinarian",
+  "ls_upcoming_visits": "Upcoming visits",
+  "ls_view_visits": "View visits",
+  "ls_visits_neutral": "Upcoming visits are not yet available for ranchers.",
+  "ls_recent_indications": "Recent instructions",
+  "ls_indications_neutral": "Your instructions will appear here",
+  "ls_available_later": "Available soon.",
+  "obs_title": "Observations",
+  "obs_add": "Add observation",
+  "obs_all": "View all ({p1})",
+  "@obs_all": {
+    "placeholders": {
+      "p1": {
+        "type": "int"
+      }
+    }
+  },
+  "obs_hint": "Note changes in the animal’s behaviour or condition",
+  "obs_info": "Describe what you have noticed about your animal. This note will remain in its profile.",
+  "obs_label": "Observation *",
+  "obs_invalid": "Enter an observation with content.",
+  "obs_save": "Save observation",
+  "obs_empty": "There are no observations yet.",
+  "obs_read_error": "Could not load observations.",
+  "obs_save_error": "Could not save the observation.",
+  "obs_uncertain": "Registration is unconfirmed. Check observations before deciding on another attempt. It will not be resent automatically.",
+  "obs_check": "Check observations",
+  "obs_allow": "I checked the list: allow a new manual attempt",
+  "obs_saving": "Saving observation&#8230;",
+  "obs_placeholder": "Write your observation here&#8230;",
+  "obs_all_unknown": "View all",
+  "reg_password_bytes": "A new password must use at most 72 UTF-8 bytes. It is never truncated.",
+  "reg_password_complexity": "Use at least 8 characters, an uppercase letter, a lowercase letter, a number and a symbol.",
+  "reg_confirmation_error": "Passwords do not match.",
+  "reg_terms_error": "Accept the terms to continue.",
+  "reg_otp_error": "Enter exactly six digits from 0 to 9.",
+  "reg_context_error": "Check the password (maximum 256 characters).",
+  "reg_fields_error": "Check the name, last name, email and indicated fields.",
+  "reg_existing": "An account with this email already exists. Sign in or continue verification from sign in.",
+  "reg_expired": "The code expired. Request another when available.",
+  "reg_attempts": "This code is no longer usable. Request another when available.",
+  "reg_invalid_code": "Could not verify the code. Check all six digits.",
+  "reg_wait": "Wait a moment before trying again.",
+  "reg_not_pending": "Could not continue verification. You can return to sign in.",
+  "reg_unavailable": "Could not prepare the email request. The operation is not confirmed.",
+  "reg_uncertain": "The result could not be confirmed. Do not retry automatically; you can continue from sign in.",
+  "reg_error": "Could not complete the request.",
+  "reg_pending": "Email delivery is unconfirmed.",
+  "reg_generic_resend": "Request received; a new code is not confirmed.",
+  "reg_authorized_resend": "Resend requested. Delivery is unconfirmed.",
+  "reg_change_notice": "Use another email for a new registration. The previous account is not changed or deleted.",
+  "reg_remaining": "Remaining resends reported by the server: {p1}",
+  "@reg_remaining": {
+    "placeholders": {
+      "p1": {
+        "type": "int"
+      }
+    }
+  },
+  "reg_wait_seconds": "Resend in {p1} s",
+  "@reg_wait_seconds": {
+    "placeholders": {
+      "p1": {
+        "type": "int"
+      }
+    }
+  },
+  "reg_names": "First name",
+  "reg_last_names": "Last name",
+  "reg_email": "Email",
+  "reg_password": "Password",
+  "reg_confirmation": "Confirm password",
+  "reg_terms": "Terms and conditions",
+  "reg_create": "Create account",
+  "reg_login": "Sign in",
+  "reg_login_prompt": "Already have an account? ",
+  "reg_rancher": "Rancher",
+  "reg_vet": "Veterinarian",
+  "reg_code_prompt": "Enter the verification code for",
+  "reg_expiry": "Valid for 10 minutes from issuance.",
+  "reg_verify_title": "Verify your\nemail",
+  "reg_verify": "Verify email",
+  "reg_no_code": "Did not receive a code? ",
+  "reg_resend": "Resend code",
+  "reg_change": "Use another email",
+  "reg_illustration": "Hand holding a key",
+  "welcome_heading": "Manage your animals’ well-being",
+  "welcome_description": "Manage your livestock, connections and veterinary care in one place.",
+  "welcome_sign_in": "Sign in",
+  "welcome_register": "Sign up",
+  "reg_verified": "Email verified. Sign in to continue.",
+  "reg_continue": "Continue verification",
+  "reg_title": "Join\nANITEC!",
+  "reg_otp_label": "Verification code, six digits",
+  "reg_resend_dialog_title": "Confirm resend",
+  "reg_resend_dialog_copy": "Enter this account password to request another code.",
+  "reg_cancel": "Cancel",
+  "auth_title": "Sign\nin",
+  "auth_illustration": "Hand holding a phone",
+  "auth_email": "Email",
+  "auth_email_hint": "you@example.com",
+  "auth_password": "Password",
+  "auth_toggle_password": "Show or hide password",
+  "auth_forgot": "Forgot password",
+  "auth_remember": "Keep me signed in",
+  "auth_access": "Sign in",
+  "auth_loading": "Connecting…",
+  "auth_signup_prompt": "\"Need an account? \"",
+  "auth_signup": "Register",
+  "auth_credentials": "Incorrect email or password, or account unavailable.",
+  "auth_relogin": "Your session is no longer valid. Sign in again.",
+  "auth_forbidden": "You are not authorized for this operation.",
+  "auth_network": "Could not connect. Authorization has not been confirmed. You can retry.",
+  "auth_storage": "Could not secure or clear the session. Check device storage.",
+  "auth_invalid_response": "Invalid authentication response.",
+  "auth_server": "Service unavailable. Try again later.",
+  "auth_demo": "Business features: demo without integration.",
+  "auth_demo_register": "Registration and verification are demos. Sign in with an enabled account.",
+  "auth_recovery": "Password recovery is unavailable in this phase.",
+  "auth_logout_ok": "Signed out. Server revocation confirmed.",
+  "auth_logout_failed": "Signed out locally; remote revocation could not be confirmed.",
+  "auth_restore": "Retry session restoration",
+  "auth_logout_incomplete": "Could not complete sign out. Retry before closing the app.",
+  "auth_logout_remote_only": "Server sign out confirmed; local cleanup incomplete. Retry.",
+  "auth_retry_logout": "Retry sign out",
+  "cl_treatment_title": "Treatment Performed",
+  "cl_vaccine_title": "Vaccine Administered",
+  "cl_care_title": "Add Care Instruction",
+  "cl_add_treatment": "Add treatment",
+  "cl_add_vaccine": "Add vaccine",
+  "cl_add_care": "Add care instruction",
+  "cl_draft_heading": "Describe the care the farmer should provide",
+  "cl_form_notice": "Always explain the case clearly to the farmer.",
+  "cl_treatment_name": "Treatment or procedure name",
+  "cl_treatment_hint": "E.g. Wound cleaning",
+  "cl_treatment_date": "Date performed",
+  "cl_treatment_detail": "Treatment details",
+  "cl_treatment_detail_hint": "Describe what was done during the treatment",
+  "cl_vaccine_name": "Vaccine name",
+  "cl_vaccine_hint": "E.g. Rabies vaccine",
+  "cl_vaccine_date": "Date administered",
+  "cl_vaccine_notes": "Notes (optional)",
+  "cl_vaccine_notes_hint": "Add details about the vaccination",
+  "cl_care_content": "Care instruction",
+  "cl_care_hint": "Write a specific instruction for the farmer",
+  "cl_date_hint": "Select a date",
+  "cl_treatment_detail_error": "Describe the treatment performed.",
+  "cl_care_content_error": "Enter an instruction of up to 4,000 characters.",
+  "cl_care_limit": "You can add up to {p1} care instructions per visit record.",
+  "@cl_care_limit": {
+    "placeholders": {
+      "p1": {
+        "type": "int"
+      }
+    }
+  },
+  "cl_edit": "Edit",
+  "cl_remove": "Remove",
+  "cl_add": "Add",
+  "cl_plus_add": "+ Add",
+  "cl_save": "Save",
+  "cl_view_items": "View care instructions",
+  "cl_care_list": "Recommended care",
+  "cl_read_only": "These instructions were recorded by the veterinarian. You can read them here.",
+  "cl_staging_unavailable": "Treatments, vaccinations, and care instructions are not available in this environment yet. You can still record basic care.",
+  "cl_item_uncertain": "Saving could not be confirmed. Check the updated list before trying again.",
+  "cl_reconcile": "Check the animal’s medical history",
+  "calendar_previous": "Previous month",
+  "calendar_next": "Next month",
+  "calendar_today": "Today",
+  "care_date_help": "Select {p1} or an earlier date.",
+  "@care_date_help": {
+    "placeholders": {
+      "p1": {
+        "type": "String"
+      }
+    }
+  },
+  "care_date_required": "Select the date of care.",
+  "care_date_invalid": "The date of care is invalid.",
+  "care_date_future": "The date of care cannot be in the future.",
+  "care_title_required": "A reason is required.",
+  "care_title_limit": "The reason can be up to 150 characters.",
+  "care_title_rejected": "Check the reason for care.",
+  "care_description_required": "A description is required.",
+  "care_server_date": "The server rejected a clinical date. Check the dates of care, treatments and vaccinations.",
+  "care_server_validation": "The server rejected some details. Check the fields before saving.",
+  "care_save_network": "The connection was lost while saving.",
+  "cl_name_required": "A name is required.",
+  "cl_treatment_date_error": "The treatment date is invalid. Choose an allowed date.",
+  "cl_vaccine_date_error": "The vaccination date is invalid. Choose an allowed date.",
+  "cl_component_rejected": "Check the details for this item.",
+  "cl_text_rejected": "The change exceeds the {p1}-character limit. Your previous text was kept.",
+  "@cl_text_rejected": {
+    "placeholders": {
+      "p1": {
+        "type": "int"
+      }
+    }
+  },
+  "cl_text_over_limit": "Shorten the text to {p1} characters to save.",
+  "@cl_text_over_limit": {
+    "placeholders": {
+      "p1": {
+        "type": "int"
+      }
+    }
+  },
+  "cl_text_interface_limit": "App limit",
+  "cl_text_count": "{p1}/{p2}",
+  "@cl_text_count": {
+    "placeholders": {
+      "p1": {
+        "type": "int"
+      },
+      "p2": {
+        "type": "int"
+      }
+    }
+  },
+  "cl_text_count_accessible": "{p1} of {p2} characters",
+  "@cl_text_count_accessible": {
+    "placeholders": {
+      "p1": {
+        "type": "int"
+      },
+      "p2": {
+        "type": "int"
+      }
+    }
+  },
+  "cl_text_adjust": "Shorten the text to the displayed limit.",
+  "cl_care_content_required": "A care instruction is required.",
+  "clinical_more": "Load more",
+  "clinical_recent_empty": "There are no care instructions yet.",
+  "cl_visit_duplicate": "This visit already has a care record. Check the animal profile.",
+  "cl_visit_unavailable": "This visit is no longer available for recording care.",
+  "cl_edit_attention": "Edit care record",
+  "cl_edit_sub": "Update the date, reason and description",
+  "cl_edit_existing": "Recorded components · read only",
+  "cl_edit_conflict": "The care record changed since you opened it. Open the current version before editing again.",
+  "cl_edit_reload": "Open current version",
+  "vis_pending": "Pending",
+  "vis_overdue": "Overdue",
+  "vis_status_unavailable": "Status unavailable",
+  "vis_agenda": "My agenda",
+  "vis_agenda_sub": "Organize your visits",
+  "vis_detail": "Visit details",
+  "vis_information": "Information",
+  "vis_farmer": "Farmer",
+  "vis_animal": "Animal",
+  "vis_reason": "Reason for the visit",
+  "vis_reason_hint": "E.g. General check-up",
+  "vis_date": "Date",
+  "vis_time": "Time",
+  "vis_hour": "Hour (0–23)",
+  "vis_minute": "Minutes",
+  "vis_date_hint": "dd/mm/yyyy",
+  "vis_select": "Select",
+  "vis_access_only": "Only farmers with active access",
+  "vis_private_agenda": "The visit will be saved in your veterinary agenda.",
+  "vis_save": "Save visit",
+  "vis_save_short": "Save",
+  "vis_reschedule": "Reschedule visit",
+  "vis_reschedule_uncertain": "The new time could not be confirmed. Check the agenda before trying again.",
+  "vis_reschedule_conflict": "The visit changed or the new time could not be confirmed. The agenda was refreshed.",
+  "vis_view_attention": "View care record",
+  "vis_saving": "Saving visit…",
+  "vis_saved": "Visit scheduled.",
+  "vis_read_error": "Could not load visits. Retry when connected.",
+  "vis_missing": "The visit is no longer available in your authorized agenda.",
+  "vis_invalid": "Select an authorized farmer and animal, enter a reason of 1 to 255 characters, and choose a valid future date and time.",
+  "vis_uncertain": "Could not confirm whether the visit was saved. Check the agenda before another operation. It will not be retried automatically.",
+  "vis_check": "Check the day’s agenda",
+  "vis_ack": "I reviewed the agenda; allow another operation",
+  "vis_choose": "Choose",
+  "vis_previous": "Previous dates",
+  "vis_next": "Next dates"
+}
