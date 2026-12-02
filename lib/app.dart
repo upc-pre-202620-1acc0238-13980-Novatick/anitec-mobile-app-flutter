@@ -55,7 +55,6 @@ class _AnitecAppState extends State<AnitecApp> {
     _registration = RegistrationViewModel(widget.container.registration);
     _router = GoRouter(
       initialLocation: '/',
-      observers: [_homeRouteObserver],
       refreshListenable: widget.container.profile,
       redirect: (context, state) {
         final profile = widget.container.profile.value;
@@ -77,9 +76,21 @@ class _AnitecAppState extends State<AnitecApp> {
         )),
         GoRoute(path: '/login', builder: (context, state) => const _LoginPage()),
         GoRoute(path: '/register', builder: (context, state) => _RegisterFlow(registration: _registration)),
-        GoRoute(path: '/home', builder: (context, state) => const _HomeShell()),
-        ..._rancherRoutes(),
-        ..._vetRoutes(),
+        ShellRoute(
+          observers: [_homeRouteObserver],
+          builder: (context, state, child) => _PrivateNavigation(
+            key: ValueKey(widget.container.profile.value?.id),
+            path: state.uri.path,
+            fromVisit: state.uri.queryParameters.containsKey('visit'),
+            fromHome: state.uri.queryParameters['from'] == 'home',
+            child: child,
+          ),
+          routes: [
+            GoRoute(path: '/home', builder: (context, state) => const _HomeShell()),
+            ..._rancherRoutes(),
+            ..._vetRoutes(),
+          ],
+        ),
       ],
       errorBuilder: (context, state) => Scaffold(
         body: Center(child: Text(state.error?.message ?? 'Not found')),
@@ -313,34 +324,130 @@ class _HomeShell extends StatelessWidget {
   }
 }
 
-class _ShellScaffold extends StatelessWidget {
-  const _ShellScaffold({
+class _PrivateNavigation extends StatefulWidget {
+  const _PrivateNavigation({
+    super.key,
+    required this.path,
+    required this.fromVisit,
+    required this.fromHome,
+    required this.child,
+  });
+
+  final String path;
+  final bool fromVisit;
+  final bool fromHome;
+  final Widget child;
+
+  @override
+  State<_PrivateNavigation> createState() => _PrivateNavigationState();
+}
+
+class _PrivateNavigationState extends State<_PrivateNavigation> {
+  final _homeTab = ValueNotifier<int>(0);
+
+  @override
+  void dispose() {
+    _homeTab.dispose();
+    super.dispose();
+  }
+
+  int _activeTab(bool veterinary) {
+    final path = widget.path;
+    if (path == '/home') return _homeTab.value;
+    if (veterinary) {
+      if (path == '/vet/care-new' || widget.fromHome) return 0;
+      if (path == '/vet/agenda/new' || path.startsWith('/vet/visit/') || widget.fromVisit) return 1;
+      return 2;
+    }
+    if (path == '/rancher/invite') return 2;
+    if (path == '/rancher/new-animal' || path.startsWith('/rancher/animal/') || path.startsWith('/rancher/care/')) return 1;
+    return 0;
+  }
+
+  bool _canSwitch(BuildContext context, bool veterinary) {
+    final linking = context.watch<LinkingViewModel>().state;
+    if (linking.busy || linking.uncertain) return false;
+    if (veterinary) {
+      final visits = context.watch<VisitsViewModel>().state;
+      final care = context.watch<BasicCareViewModel>();
+      final form = care.state.form;
+      return !visits.form.busy &&
+          !visits.form.uncertain &&
+          !visits.reschedule.busy &&
+          !visits.reschedule.uncertain &&
+          form?.busy != true &&
+          form?.uncertain != true &&
+          !care.writing;
+    }
+    final livestock = context.watch<LivestockViewModel>().uiState;
+    final observations = context.watch<AnimalObservationViewModel>().uiState;
+    return !livestock.registering && !livestock.saving && !livestock.mutation.busy && !observations.busy;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = context.watch<AppContainer>().profile.value;
+    if (profile == null) return const SizedBox.shrink();
+    final l = AppLocalizations.of(context);
+    final veterinary = profile.role == Role.VETERINARIO;
+    final canSwitch = _canSwitch(context, veterinary);
+    return ChangeNotifierProvider.value(
+      value: _homeTab,
+      child: ValueListenableBuilder<int>(
+        valueListenable: _homeTab,
+        builder: (context, index, child) => PopScope(
+          canPop: widget.path != '/home' || index == 0,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && widget.path == '/home' && index != 0) _homeTab.value = 0;
+          },
+          child: Scaffold(
+            backgroundColor: Colors.white,
+            body: child,
+            bottomNavigationBar: _PrivateBottomBar(
+            index: _activeTab(veterinary),
+            onSelect: canSwitch
+                ? (value) {
+                    if (widget.path != '/home') {
+                      FocusManager.instance.primaryFocus?.unfocus();
+                      context.go('/home');
+                    }
+                    _homeTab.value = value;
+                  }
+                : null,
+            labels: veterinary
+                ? [l.lk_home, l.lk_agenda, l.lk_farmers, l.lk_profile]
+                : [l.ls_tab_home, l.ls_tab_cattle, l.ls_tab_vets, l.ls_tab_profile],
+            icons: veterinary
+                ? const ['ic_home', 'ic_calendar', 'ic_users', 'ic_user']
+                : const ['ic_home', 'ic_cow', 'ic_stethoscope', 'ic_user'],
+            veterinary: veterinary,
+            ),
+          ),
+        ),
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+class _PrivateBottomBar extends StatelessWidget {
+  const _PrivateBottomBar({
     required this.index,
     required this.onSelect,
-    required this.children,
     required this.labels,
     required this.icons,
-    this.veterinary = false,
+    required this.veterinary,
   });
 
   final int index;
-  final ValueChanged<int> onSelect;
-  final List<Widget> children;
+  final ValueChanged<int>? onSelect;
   final List<String> labels;
   final List<String> icons;
   final bool veterinary;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Colors.white,
-        body: PopScope(
-          canPop: index == 0,
-          onPopInvokedWithResult: (didPop, _) {
-            if (!didPop && index != 0) onSelect(0);
-          },
-          child: SafeArea(top: false, child: IndexedStack(index: index, children: children)),
-        ),
-        bottomNavigationBar: Container(
+  Widget build(BuildContext context) => Container(
+          key: const ValueKey('private_bottom_navigation'),
           decoration: const BoxDecoration(
             color: Colors.white,
             border: Border(top: BorderSide(color: dividerGray)),
@@ -360,7 +467,6 @@ class _ShellScaffold extends StatelessWidget {
               ),
             ),
           ),
-        ),
       );
 
   Widget _tab(int tab) {
@@ -371,9 +477,10 @@ class _ShellScaffold extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
+      enabled: onSelect != null,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => onSelect(tab),
+        onTap: onSelect == null ? null : () => onSelect!(tab),
         child: TweenAnimationBuilder<Color?>(
           tween: ColorTween(end: color),
           duration: Duration(milliseconds: veterinary ? 0 : 250),
@@ -411,29 +518,30 @@ class _ShellScaffold extends StatelessWidget {
     );
   }
 }
-class _RancherTabs extends StatefulWidget {
+class _HomeTabs extends StatelessWidget {
+  const _HomeTabs({required this.index, required this.children});
+
+  final int index;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+        top: false,
+        child: IndexedStack(index: index, children: children),
+      );
+}
+
+class _RancherTabs extends StatelessWidget {
   const _RancherTabs();
 
   @override
-  State<_RancherTabs> createState() => _RancherTabsState();
-}
-
-class _RancherTabsState extends State<_RancherTabs> {
-  int _index = 0;
-
-  @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
+    final tab = context.watch<ValueNotifier<int>>();
     final profile = context.read<AppContainer>().profile.value!;
     final livestock = context.watch<LivestockViewModel>();
     final vm = context.read<LivestockViewModel>();
-    return _ShellScaffold(
-      index: _index,
-      onSelect: (value) {
-        if (value != _index) setState(() => _index = value);
-      },
-      labels: [l.ls_tab_home, l.ls_tab_cattle, l.ls_tab_vets, l.ls_tab_profile],
-      icons: const ['ic_home', 'ic_cow', 'ic_stethoscope', 'ic_user'],
+    return _HomeTabs(
+      index: tab.value,
       children: [
         RancherHomeScreen(
           profileName: profile.name,
@@ -441,9 +549,7 @@ class _RancherTabsState extends State<_RancherTabs> {
           children: [
             LivestockHomeSummary(
               value: livestock.uiState.capacity,
-              onInventory: () {
-                if (_index != 1) setState(() => _index = 1);
-              },
+              onInventory: () => tab.value = 1,
               onRetry: vm.refreshFoundation,
               onRegister: () => context.push('/rancher/new-animal'),
               onInvite: () => context.push('/rancher/invite'),
@@ -452,7 +558,7 @@ class _RancherTabsState extends State<_RancherTabs> {
                 onSelect: (visit) => context.push('/rancher/visit/${visit.visit.id}'),
               ),
               recentContent: _RecentCareHome(
-                active: _index == 0,
+                active: tab.value == 0,
                 onAll: () => context.push('/rancher/recent-care'),
               ),
             ),
@@ -586,38 +692,25 @@ class _RecentCareHomeState extends State<_RecentCareHome> with RouteAware {
   }
 }
 
-class _VetTabs extends StatefulWidget {
+class _VetTabs extends StatelessWidget {
   const _VetTabs();
 
   @override
-  State<_VetTabs> createState() => _VetTabsState();
-}
-
-class _VetTabsState extends State<_VetTabs> {
-  int _index = 0;
-
-  @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
+    final tab = context.watch<ValueNotifier<int>>();
     final profile = context.read<AppContainer>().profile.value!;
-    return _ShellScaffold(
-      index: _index,
-      onSelect: (value) {
-        if (value != _index) setState(() => _index = value);
-      },
-      labels: [l.lk_home, l.lk_agenda, l.lk_farmers, l.lk_profile],
-      icons: const ['ic_home', 'ic_calendar', 'ic_users', 'ic_user'],
-      veterinary: true,
+    return _HomeTabs(
+      index: tab.value,
       children: [
         VeterinaryHome(
           profileName: profile.name,
           profileInitials: livestockInitials(profile.name, profile.lastName),
-          onFarmers: () => setState(() => _index = 2),
+          onFarmers: () => tab.value = 2,
           onInvitations: () => context.push('/vet/invitations'),
           onRegisterCare: () => context.push('/vet/care-new'),
-          onAccount: () => setState(() => _index = 3),
+          onAccount: () => tab.value = 3,
           onSchedule: () => context.push('/vet/agenda/new'),
-          onAgenda: () => setState(() => _index = 1),
+          onAgenda: () => tab.value = 1,
           onVisit: (visit) => context.push('/vet/visit/${visit.id}?at=${visit.time}'),
         ),
         VisitsAgendaScreen(
@@ -745,7 +838,7 @@ List<GoRoute> _vetRoutes() => [
             repository: context.read<AppContainer>().linking,
             onBack: context.pop,
             onSelect: (farmer, animal) async {
-              await context.push<void>('/vet/rancher/$farmer/animals/$animal/care-new');
+              await context.push<void>('/vet/rancher/$farmer/animals/$animal/care-new?from=home');
             },
           ),
         ),
@@ -753,7 +846,10 @@ List<GoRoute> _vetRoutes() => [
         path: '/vet/agenda/new',
         builder: (context, state) => VisitScheduleScreen(
           onBack: context.pop,
-          onConfirmed: context.pop,
+          onConfirmed: () {
+            context.read<ValueNotifier<int>>().value = 1;
+            context.pop();
+          },
         ),
       ),
       GoRoute(

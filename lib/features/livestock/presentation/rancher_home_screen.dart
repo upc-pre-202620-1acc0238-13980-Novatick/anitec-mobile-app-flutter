@@ -594,7 +594,7 @@ class _LivestockInventoryScreenState extends State<LivestockInventoryScreen> {
               key: ValueKey('farm_${farm.id}'),
               onTap: () {
                 widget.vm.selectFarm(farm.id);
-                Navigator.of(context).pop();
+                Navigator.of(context, rootNavigator: true).pop();
               },
               child: Container(
                 padding: const EdgeInsets.all(12),
@@ -629,7 +629,7 @@ class _LivestockInventoryScreenState extends State<LivestockInventoryScreen> {
         ],
       ),
       actions: [
-        LsAction(l.ls_close, onPressed: () => Navigator.of(context).pop()),
+        LsAction(l.ls_close, onPressed: () => Navigator.of(context, rootNavigator: true).pop()),
         LsAction(l.ls_add_farm, primary: true, onPressed: () => _createFarm(context)),
       ],
     );
@@ -647,24 +647,32 @@ class _LivestockInventoryScreenState extends State<LivestockInventoryScreen> {
           TextField(
             key: const ValueKey('farm_name'),
             controller: name,
-            decoration: InputDecoration(labelText: l.ls_name, helperText: l.ls_name_help),
+            decoration: livestockInputDecoration(
+              minHeight: 56,
+              radius: 13,
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+            ).copyWith(labelText: l.ls_name, helperText: l.ls_name_help),
           ),
           const SizedBox(height: 12),
           TextField(
             key: const ValueKey('farm_location'),
             controller: location,
-            decoration: InputDecoration(labelText: l.ls_location, helperText: l.ls_location_help),
+            decoration: livestockInputDecoration(
+              minHeight: 56,
+              radius: 13,
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+            ).copyWith(labelText: l.ls_location, helperText: l.ls_location_help),
           ),
         ],
       ),
       actions: [
-        LsAction(l.ls_cancel, onPressed: () => Navigator.of(context).pop()),
+        LsAction(l.ls_cancel, onPressed: () => Navigator.of(context, rootNavigator: true).pop()),
         LsAction(
           l.ls_save,
           primary: true,
           onPressed: () async {
             await widget.vm.createFarm(name.text, location.text);
-            if (context.mounted) Navigator.of(context).pop();
+            if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
           },
         ),
       ],

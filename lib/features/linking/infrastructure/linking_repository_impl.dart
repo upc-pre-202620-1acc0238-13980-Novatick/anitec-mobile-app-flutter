@@ -6,6 +6,7 @@ import '../../../core/network/authorized_requests.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../../livestock/domain/livestock_repository.dart';
 import '../../livestock/infrastructure/livestock_api.dart';
+import '../../livestock/infrastructure/livestock_repository_impl.dart';
 import '../domain/linking_repository.dart';
 import 'linking_api.dart';
 
@@ -878,7 +879,7 @@ class LinkingRepositoryImpl implements LinkingRepository {
           farmName: _text(dto['farmName']),
           version: _count(dto['version']),
           photoUrl: dto['photoUrl'] as String?,
-          recentCare: null,
+          recentCare: LivestockRepositoryImpl.decodeRecentCare(dto['recentAttentions']),
           attentionsCount: dto['attentionsCount'] == null ? null : _count(dto['attentionsCount']),
         );
       });

@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../ui/components/shapes.dart';
@@ -87,7 +88,9 @@ class AnimalPage extends StatelessWidget {
         ?child,
       ],
     );
-    return ColoredBox(
+    return PopScope(
+      canPop: !busy,
+      child: ColoredBox(
       color: Colors.white,
       child: SafeArea(
         top: false,
@@ -100,7 +103,7 @@ class AnimalPage extends StatelessWidget {
             ],
             Expanded(
               child: SingleChildScrollView(
-                padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -112,6 +115,7 @@ class AnimalPage extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -145,20 +149,27 @@ class AnimalSelect extends StatelessWidget {
         LsText(label, size: 12),
         const SizedBox(height: 6),
         PopupMenuButton<String>(
-          enabled: enabled,
+          enabled: enabled && choices.isNotEmpty,
           tooltip: label,
+          position: PopupMenuPosition.under,
+          shape: LivestockVisuals.menuShape,
+          color: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          elevation: 6,
+          padding: EdgeInsets.zero,
           onSelected: onSelect,
           itemBuilder: (context) => [
             for (final choice in choices)
               PopupMenuItem(
                 value: choice.$1,
+                padding: const EdgeInsets.symmetric(horizontal: 13),
                 child: LsText(choice.$2, size: 12),
               ),
           ],
           child: Container(
             key: ValueKey(tag),
             constraints: const BoxConstraints(minHeight: 48),
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
             decoration: BoxDecoration(color: LivestockVisuals.pale, borderRadius: BorderRadius.circular(13)),
             child: Row(
               children: [
@@ -238,6 +249,7 @@ class _AnimalFieldState extends State<AnimalField> {
         LsText(widget.label, size: 12),
         const SizedBox(height: 6),
         Container(
+          constraints: const BoxConstraints(minHeight: 56),
           decoration: BoxDecoration(
             color: LivestockVisuals.pale,
             borderRadius: BorderRadius.circular(13),
@@ -265,7 +277,7 @@ class _AnimalFieldState extends State<AnimalField> {
                     hintStyle: poppinsStyle(fontSize: 12, color: LivestockVisuals.secondary),
                     border: InputBorder.none,
                     isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                 ),
               ),
@@ -314,6 +326,7 @@ class AnimalBirthField extends StatelessWidget {
       enabled: enabled,
       trailing: IconButton(
         key: const ValueKey('animal_birth_picker'),
+        tooltip: l.animal_choose_date,
         onPressed: enabled
             ? () async {
                 final parsed = DateTime.tryParse(value);
@@ -425,16 +438,18 @@ class _AnimalRegistrationScreenState extends State<AnimalRegistrationScreen> {
             children: [
               AnimalSpeciesImage(speciesName),
               const SizedBox(width: 15),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  LsText(l.animal_preview, size: 12, color: LivestockVisuals.secondary),
-                  LsText(
-                    speciesName.isEmpty ? l.animal_choose_species : speciesName,
-                    size: 13,
-                    bold: true,
-                  ),
-                ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    LsText(l.animal_preview, size: 12, color: LivestockVisuals.secondary),
+                    LsText(
+                      speciesName.isEmpty ? l.animal_choose_species : speciesName,
+                      size: 13,
+                      bold: true,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -563,32 +578,44 @@ class _AnimalRegistrationScreenState extends State<AnimalRegistrationScreen> {
           TextField(
             key: const ValueKey('farm_name'),
             controller: name,
-            decoration: InputDecoration(
+            decoration: livestockInputDecoration(
+              minHeight: 56,
+              radius: 13,
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+            ).copyWith(
               labelText: l.ls_name,
               helperText: l.ls_name_help,
-              border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 12),
           TextField(
             key: const ValueKey('farm_location'),
             controller: location,
-            decoration: InputDecoration(
+            decoration: livestockInputDecoration(
+              minHeight: 56,
+              radius: 13,
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+            ).copyWith(
               labelText: l.ls_location,
               helperText: l.ls_location_help,
-              border: const OutlineInputBorder(),
             ),
           ),
         ],
       ),
       actions: [
-        LsAction(l.ls_cancel, onPressed: () => Navigator.of(context).pop()),
+        LsAction(l.ls_cancel, onPressed: () => Navigator.of(context, rootNavigator: true).pop()),
         LsAction(
           l.ls_save,
           primary: true,
           onPressed: () async {
             await widget.vm.createFarm(name.text, location.text);
-            if (context.mounted) Navigator.of(context).pop();
+            if (!mounted) return;
+            final created = widget.vm.uiState.createdFarm;
+            if (created != null) {
+              _changeInput(() => _farm = created.id);
+              widget.vm.clearCreation();
+            }
+            if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
           },
         ),
       ],
@@ -602,10 +629,10 @@ class AnimalDetailScreen extends StatefulWidget {
     required this.state,
     required this.onBack,
     required this.onRetry,
-    required this.onEdit,
-    required this.onDeactivate,
-    required this.onReloadMutation,
-    required this.onConsumeMutation,
+    this.onEdit,
+    this.onDeactivate,
+    this.onReloadMutation,
+    this.onConsumeMutation,
     this.readOnly = false,
     this.observations,
     this.onHistory,
@@ -614,10 +641,10 @@ class AnimalDetailScreen extends StatefulWidget {
   final LivestockState state;
   final VoidCallback onBack;
   final VoidCallback onRetry;
-  final VoidCallback onEdit;
-  final ValueChanged<AnimalDetail> onDeactivate;
-  final VoidCallback onReloadMutation;
-  final VoidCallback onConsumeMutation;
+  final VoidCallback? onEdit;
+  final ValueChanged<AnimalDetail>? onDeactivate;
+  final VoidCallback? onReloadMutation;
+  final VoidCallback? onConsumeMutation;
   final bool readOnly;
   final VoidCallback? onHistory;
   final Widget Function(String animalId)? observations;
@@ -627,60 +654,98 @@ class AnimalDetailScreen extends StatefulWidget {
 }
 
 class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
-  bool _confirm = false;
-  String? _completed;
+  BuildContext? _confirmation;
 
   @override
   void didUpdateWidget(covariant AnimalDetailScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.state.mutation.completed == 'DEACTIVATE' && _completed != 'DEACTIVATE') {
-      _completed = 'DEACTIVATE';
-      setState(() => _confirm = false);
+    final dialog = _confirmation;
+    if (dialog != null &&
+        widget.state.mutation.completed == 'DEACTIVATE' &&
+        oldWidget.state.mutation.completed != 'DEACTIVATE') {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (dialog.mounted && ModalRoute.of(dialog)?.isCurrent == true) {
+          Navigator.of(dialog).pop();
+        }
+      });
     }
+  }
+
+  Future<void> _confirmDeactivation(AnimalDetail animal) async {
+    widget.onConsumeMutation?.call();
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.transparent,
+      useSafeArea: false,
+      builder: (dialog) {
+        _confirmation = dialog;
+        final mutation = dialog.watch<LivestockViewModel>().uiState.mutation;
+        return PopScope(
+          canPop: !mutation.busy,
+          child: AnimalDeactivationDialog(
+            animal: animal,
+            mutation: mutation,
+            onCancel: () => Navigator.of(dialog).pop(),
+            onConfirm: () => widget.onDeactivate?.call(animal),
+          ),
+        );
+      },
+    );
+    _confirmation = null;
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final state = widget.state;
-    final current = state.animalDetail.value;
-    final animal = current;
-    return Stack(
-      children: [
-        AnimalPage(
+    final animal = state.animalDetail.value;
+    return AnimalPage(
           title: animal?.name?.trim().isNotEmpty == true ? animal!.name! : (animal?.code ?? l.animal_detail),
           subtitle: animal == null ? null : '${animal.code} · ${animal.species}',
           centered: true,
           busy: state.mutation.busy,
           onBack: widget.onBack,
-          actions: animal != null && !widget.readOnly
+          actions: animal != null && !widget.readOnly && widget.onEdit != null && widget.onDeactivate != null
               ? PopupMenuButton<String>(
                   key: const ValueKey('animal_options'),
+                  enabled: !state.mutation.busy,
+                  tooltip: l.animal_more,
+                  position: PopupMenuPosition.under,
+                  offset: const Offset(0, -4),
+                  shape: LivestockVisuals.menuShape,
+                  color: Colors.white,
+                  surfaceTintColor: Colors.transparent,
+                  elevation: 8,
+                  menuPadding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 152, maxWidth: 216),
                   onSelected: (value) {
-                    if (value == 'edit') widget.onEdit();
-                    if (value == 'deactivate') {
-                      widget.onConsumeMutation();
-                      setState(() => _confirm = true);
-                    }
+                    if (value == 'edit') widget.onEdit?.call();
+                    if (value == 'deactivate') _confirmDeactivation(animal);
                   },
                   itemBuilder: (context) => [
                     PopupMenuItem(
                       value: 'edit',
                       key: const ValueKey('animal_edit'),
+                      height: 48,
+                      padding: const EdgeInsets.symmetric(horizontal: 15),
                       child: Row(children: [
                         const SvgIcon('animal_edit_official', size: 16),
                         const SizedBox(width: 10),
-                        LsText(l.animal_edit, size: 10),
+                        Flexible(child: LsText(l.animal_edit, size: 10)),
                       ]),
                     ),
+                    const PopupMenuDivider(height: 1, color: LivestockVisuals.border),
                     PopupMenuItem(
                       value: 'deactivate',
                       key: const ValueKey('animal_deactivate'),
                       enabled: animal.status == AnimalStatus.ACTIVO,
+                      height: 48,
+                      padding: const EdgeInsets.symmetric(horizontal: 15),
                       child: Row(children: [
                         const SvgIcon('animal_deactivate_official', size: 16),
                         const SizedBox(width: 10),
-                        LsText(l.animal_deactivate, size: 10, color: primaryGreenAccent),
+                        Flexible(child: LsText(l.animal_deactivate, size: 10, color: LivestockVisuals.destructive)),
                       ]),
                     ),
                   ],
@@ -696,6 +761,8 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
           children: [
             if (state.mutation.error case final error?)
               LsNotice(animalMutationFailureText(l, error), error: true),
+            if (state.mutation.error != null && widget.onReloadMutation != null)
+              LsAction(l.animal_reload, onPressed: widget.onReloadMutation),
             if (state.mutation.completed == 'DEACTIVATE') LsNotice(l.animal_deactivated),
             if (state.animalDetail.loading) LsLoading(l.ls_loading),
             if (state.animalDetailError case final error?) ...[
@@ -714,7 +781,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
                   children: [
                     AnimalSpeciesImage(animal.species, photoUrl: animal.photoUrl),
                     const SizedBox(width: 15),
-                    Column(
+                    Expanded(child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Container(
@@ -733,28 +800,19 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
                         const SizedBox(height: 7),
                         LsText(animal.farmName, size: 12, color: LivestockVisuals.secondary),
                       ],
-                    ),
+                    )),
                   ],
                 ),
               ),
-              const SizedBox(height: 13),
-              Align(alignment: Alignment.centerLeft, child: LsText(l.animal_general, bold: true)),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: LsText(l.animal_general, bold: true),
+              ),
               _generalGrid(context, animal),
               if (widget.observations != null) widget.observations!(animal.id),
               if (widget.onHistory != null) LsAction(l.care_history, onPressed: widget.onHistory),
             ],
           ],
-        ),
-        if (_confirm && current != null && !widget.readOnly)
-          Positioned.fill(
-            child: AnimalDeactivationDialog(
-              animal: current,
-              mutation: state.mutation,
-              onCancel: () => setState(() => _confirm = false),
-              onConfirm: () => widget.onDeactivate(current),
-            ),
-          ),
-      ],
     );
   }
 
@@ -900,26 +958,27 @@ class _AnimalEditScreenState extends State<AnimalEditScreen> {
             borderRadius: BorderRadius.circular(15),
             border: Border.all(color: LivestockVisuals.border),
           ),
-          child: Row(
-            children: [
-              AnimalSpeciesImage(animal.species, photoUrl: animal.photoUrl, edge: 83),
-              const SizedBox(width: 8),
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: null,
-                  icon: const SvgIcon('animal_edit_camera_official', size: 16),
-                  label: Text(l.animal_take_photo),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: null,
-                  icon: const SvgIcon('animal_edit_upload_official', width: 13, height: 10),
-                  label: Text(l.animal_upload_photo),
-                ),
-              ),
-            ],
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final image = AnimalSpeciesImage(animal.species, photoUrl: animal.photoUrl, edge: 83);
+              final take = _PhotoAction(
+                label: l.animal_take_photo,
+                icon: const SvgIcon('animal_edit_camera_official', size: 16),
+              );
+              final upload = _PhotoAction(
+                label: l.animal_upload_photo,
+                icon: const SvgIcon('animal_edit_upload_official', width: 13, height: 10),
+              );
+              final labelWidth = MediaQuery.textScalerOf(context).scale(62);
+              final actions = Row(
+                spacing: 8,
+                children: [Expanded(child: take), Expanded(child: upload)],
+              );
+              if (constraints.maxWidth < 83 + 16 + 2 * (labelWidth + 29)) {
+                return Column(spacing: 8, children: [image, actions]);
+              }
+              return Row(spacing: 8, children: [image, Expanded(child: actions)]);
+            },
           ),
         ),
         AnimalField(
@@ -1073,6 +1132,31 @@ class _AnimalEditScreenState extends State<AnimalEditScreen> {
   }
 }
 
+class _PhotoAction extends StatelessWidget {
+  const _PhotoAction({required this.label, required this.icon});
+
+  final String label;
+  final Widget icon;
+
+  @override
+  Widget build(BuildContext context) => FilledButton(
+        onPressed: null,
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, 40),
+          padding: const EdgeInsets.all(5),
+          disabledBackgroundColor: primaryGreenAccent.withValues(alpha: 0.45),
+          disabledForegroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          textStyle: poppinsStyle(fontSize: 10, height: 15, fontWeight: FontWeight.w700),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: 3,
+          children: [icon, Flexible(child: Text(label, textAlign: TextAlign.center))],
+        ),
+      );
+}
+
 class AnimalDeactivationDialog extends StatelessWidget {
   const AnimalDeactivationDialog({
     super.key,
@@ -1094,7 +1178,7 @@ class AnimalDeactivationDialog extends StatelessWidget {
     final blocked = const {'UNCERTAIN', 'ANIMAL_VERSION_CONFLICT'}.contains(mutation.error?.code);
     return ColoredBox(
       color: Colors.black.withValues(alpha: 0.44),
-      child: Center(
+      child: SafeArea(child: Center(
         child: GestureDetector(
           onTap: mutation.busy ? null : onCancel,
           child: Container(
@@ -1108,7 +1192,7 @@ class AnimalDeactivationDialog extends StatelessWidget {
                 width: 332,
                 padding: const EdgeInsets.all(22),
                 decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
-                child: Column(
+                child: SingleChildScrollView(child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
@@ -1136,13 +1220,14 @@ class AnimalDeactivationDialog extends StatelessWidget {
                             onPressed: mutation.busy || blocked ? null : onConfirm,
                             style: FilledButton.styleFrom(
                               backgroundColor: LivestockVisuals.errorBackground,
-                              foregroundColor: primaryGreenAccent,
+                              foregroundColor: LivestockVisuals.destructive,
+                              padding: const EdgeInsets.all(8),
                               minimumSize: const Size(0, 42),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                             ),
                             child: Text(
                               l.animal_deactivate,
-                              style: poppinsStyle(fontSize: 12, fontWeight: FontWeight.w700, color: primaryGreenAccent),
+                              style: poppinsStyle(fontSize: 12, fontWeight: FontWeight.w700, color: LivestockVisuals.destructive),
                             ),
                           ),
                         ),
@@ -1153,6 +1238,7 @@ class AnimalDeactivationDialog extends StatelessWidget {
                             onPressed: mutation.busy ? null : onCancel,
                             style: OutlinedButton.styleFrom(
                               side: const BorderSide(color: primaryGreenAccent),
+                              padding: const EdgeInsets.all(8),
                               minimumSize: const Size(0, 42),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                             ),
@@ -1165,12 +1251,12 @@ class AnimalDeactivationDialog extends StatelessWidget {
                       ],
                     ),
                   ],
-                ),
+                )),
               ),
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }

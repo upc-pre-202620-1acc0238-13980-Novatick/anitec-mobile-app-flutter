@@ -145,6 +145,20 @@ class BasicCareViewModel extends ChangeNotifier {
   int _detailTicket = 0;
   int _itemsTicket = 0;
   int _formTicket = 0;
+  int _writes = 0;
+
+  bool get writing => _writes > 0;
+
+  Future<T> trackWrite<T>(Future<T> Function() write) async {
+    _writes++;
+    if (!_closed) notifyListeners();
+    try {
+      return await write();
+    } finally {
+      _writes--;
+      if (!_closed) notifyListeners();
+    }
+  }
 
   void _set(BasicCareState value) {
     if (_closed) return;
@@ -366,7 +380,7 @@ class BasicCareViewModel extends ChangeNotifier {
   Future<void> addItem(String careId, String animalId, String content) async {
     if (_closed || !canAddItems || !careItemValid(content)) return;
     try {
-      await _repo.addCareItem(careId, animalId, content);
+      await trackWrite(() => _repo.addCareItem(careId, animalId, content));
     } catch (_) {
       // The refresh below reflects whatever the server actually stored.
     }

@@ -11,14 +11,14 @@ class LivestockRepositoryImpl implements LivestockRepository {
   final AuthorizedRequests _requests;
   final String? Function() _owner;
 
-  Never _invalid() => throw AuthFailure(AuthProblem.invalidResponse);
+  static Never _invalid() => throw AuthFailure(AuthProblem.invalidResponse);
 
-  String _id(Object? value) {
+  static String _id(Object? value) {
     if (value is String && isUuid(value)) return value;
     _invalid();
   }
 
-  String _text(Object? value) {
+  static String _text(Object? value) {
     if (value is String && value.isNotEmpty) return value;
     _invalid();
   }
@@ -54,12 +54,12 @@ class LivestockRepositoryImpl implements LivestockRepository {
     return sex;
   }
 
-  Map<dynamic, dynamic> _map(Object? data) {
+  static Map<dynamic, dynamic> _map(Object? data) {
     if (data is! Map) _invalid();
     return data;
   }
 
-  List<dynamic> _list(Object? data) {
+  static List<dynamic> _list(Object? data) {
     if (data is! List) _invalid();
     return data;
   }
@@ -277,12 +277,12 @@ class LivestockRepositoryImpl implements LivestockRepository {
           farmName: _text(data['farmName']),
           version: _count(data['version']),
           photoUrl: data['photoUrl'] as String?,
-          recentCare: _recentCare(data['recentAttentions']),
+          recentCare: decodeRecentCare(data['recentAttentions']),
           attentionsCount: data['attentionsCount'] == null ? null : _count(data['attentionsCount']),
         );
       });
 
-  List<CareSummary>? _recentCare(Object? raw) {
+  static List<CareSummary>? decodeRecentCare(Object? raw) {
     if (raw == null) return null;
     final items = _list(raw);
     final mapped = items.map((item) {

@@ -478,28 +478,21 @@ class _VisitFormFieldsState extends State<VisitFormFields> {
         const SizedBox(height: 10),
         LsText('${l.vis_reason} *', size: 12),
         const SizedBox(height: 6),
-        TextField(
-          key: const ValueKey('vis_reason'),
-          controller: _reason,
-          enabled: enabled,
-          maxLength: 255,
-          onChanged: vm.reason,
-          style: poppinsStyle(fontSize: 12, color: LivestockVisuals.ink),
-          decoration: InputDecoration(
-            labelText: l.vis_reason,
-            floatingLabelBehavior: FloatingLabelBehavior.never,
-            hintText: l.vis_reason_hint,
-            hintStyle: poppinsStyle(fontSize: 12, color: neutralSlate),
-            filled: true,
-            fillColor: LivestockVisuals.pale,
-            isDense: true,
-            counterText: '',
-            constraints: const BoxConstraints(minHeight: 48),
-            contentPadding: const EdgeInsets.all(14),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide.none,
-            ),
+        Semantics(
+          label: l.vis_reason,
+          child: TextField(
+            key: const ValueKey('vis_reason'),
+            controller: _reason,
+            enabled: enabled,
+            maxLength: 255,
+            onChanged: vm.reason,
+            style: poppinsStyle(fontSize: 12, height: 20, color: LivestockVisuals.ink),
+            decoration: livestockInputDecoration(
+              minHeight: 48,
+              radius: 14,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              hint: l.vis_reason_hint,
+            ).copyWith(counterText: ''),
           ),
         ),
         const SizedBox(height: 12),
@@ -631,9 +624,7 @@ class VisitFormFeedback extends StatelessWidget {
 }
 
 class VisitRescheduleModal extends StatefulWidget {
-  const VisitRescheduleModal({super.key, required this.onRescheduled});
-
-  final ValueChanged<HomeVisit> onRescheduled;
+  const VisitRescheduleModal({super.key});
 
   @override
   State<VisitRescheduleModal> createState() => _VisitRescheduleModalState();
@@ -646,11 +637,11 @@ class _VisitRescheduleModalState extends State<VisitRescheduleModal> {
     final reschedule = context.watch<VisitsViewModel>().state.reschedule;
     if (reschedule.confirmed != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
         final vm = context.read<VisitsViewModel>();
         final confirmed = vm.state.reschedule.confirmed;
         if (confirmed != null && vm.closeReschedule()) {
-          Navigator.of(context).maybePop();
-          widget.onRescheduled(confirmed);
+          Navigator.of(context).pop(confirmed);
         }
       });
     }
@@ -662,11 +653,14 @@ class _VisitRescheduleModalState extends State<VisitRescheduleModal> {
     final vm = context.watch<VisitsViewModel>();
     final form = vm.state.reschedule;
     final locked = form.busy || form.uncertain;
-    return Container(
+    return PopScope(
+      canPop: !locked,
+      child: Container(
       key: const ValueKey('visit_reschedule_modal'),
+      constraints: const BoxConstraints(maxWidth: 332, maxHeight: 620),
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
-      child: Column(
+      child: SingleChildScrollView(child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -723,7 +717,7 @@ class _VisitRescheduleModalState extends State<VisitRescheduleModal> {
                   l.lk_cancel,
                   enabled: !locked,
                   onPressed: () {
-                    if (vm.closeReschedule()) Navigator.of(context).maybePop();
+                    if (vm.closeReschedule()) Navigator.of(context).pop();
                   },
                 ),
               ),
@@ -742,6 +736,7 @@ class _VisitRescheduleModalState extends State<VisitRescheduleModal> {
             ],
           ),
         ],
+      )),
       ),
     );
   }
@@ -752,15 +747,18 @@ Future<void> showVisitRescheduleModal(BuildContext context, ValueChanged<HomeVis
   final vm = context.read<VisitsViewModel>();
   vm.beginReschedule();
   if (vm.state.reschedule.visit == null) return;
-  await showDialog<void>(
+  final result = await showDialog<HomeVisit>(
     context: context,
     barrierColor: Colors.black.withValues(alpha: 0.44),
-    builder: (context) => Dialog(
-      insetPadding: const EdgeInsets.all(22),
+    builder: (context) => const Dialog(
+      insetPadding: EdgeInsets.all(22),
       backgroundColor: Colors.transparent,
-      child: VisitRescheduleModal(onRescheduled: onRescheduled),
+      child: VisitRescheduleModal(),
     ),
   );
+  if (!context.mounted) return;
+  vm.closeReschedule();
+  if (result != null) onRescheduled(result);
 }
 
 extension _Let<T> on T {

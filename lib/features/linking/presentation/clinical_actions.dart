@@ -68,21 +68,17 @@ class _CareTargetScreenState extends State<CareTargetScreen> {
             }
             final farmers = snapshot.requireData;
             if (farmers.isEmpty) return LsNotice(l.care_no_farmers);
-            return DropdownButtonFormField<String>(
-              initialValue: _owner,
-              decoration: InputDecoration(labelText: l.care_farmer),
-              isExpanded: true,
-              items: [
-                for (final farmer in farmers)
-                  DropdownMenuItem(
-                    value: farmer.id,
-                    child: Text(farmer.name, overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-              onChanged: (id) {
+            return AnimalSelect(
+              label: l.care_farmer,
+              value: farmers.where((item) => item.id == _owner).firstOrNull?.name ?? l.vis_select,
+              choices: [for (final farmer in farmers) (farmer.id, farmer.name)],
+              enabled: !_navigating,
+              tag: 'care_farmer_select',
+              valueColor: _owner == null ? neutralSlate : LivestockVisuals.ink,
+              onSelect: (id) {
                 setState(() {
                   _owner = id;
-                  _animals = id == null ? null : widget.repository.animals(id);
+                  _animals = widget.repository.animals(id);
                 });
               },
             );
@@ -164,13 +160,17 @@ class ClinicalActionDialog extends StatefulWidget {
   const ClinicalActionDialog({
     super.key,
     required this.action,
-    required this.care,
     required this.title,
+    this.initialDate = '',
+    this.initialContent = '',
+    this.draft = false,
   });
 
   final ClinicalAction action;
-  final BasicCare care;
   final String title;
+  final String initialDate;
+  final String initialContent;
+  final bool draft;
 
   @override
   State<ClinicalActionDialog> createState() => _ClinicalActionDialogState();
@@ -178,14 +178,10 @@ class ClinicalActionDialog extends StatefulWidget {
 
 class _ClinicalActionDialogState extends State<ClinicalActionDialog> {
   final _name = TextEditingController();
-  late final _content = TextEditingController(
-    text: widget.action == ClinicalAction.instructions
-        ? widget.care.instructions?.content
-        : null,
-  );
+  late final _content = TextEditingController(text: widget.initialContent);
   late String _date = widget.action == ClinicalAction.followUp
       ? ''
-      : widget.care.date;
+      : widget.initialDate;
   String _time = '';
 
   @override
@@ -205,17 +201,19 @@ class _ClinicalActionDialogState extends State<ClinicalActionDialog> {
     final contentLabel = switch (action) {
       ClinicalAction.treatment => l.cl_treatment_detail,
       ClinicalAction.vaccination => l.cl_vaccine_notes,
-      ClinicalAction.instructions => l.care_instructions,
+      ClinicalAction.instructions => widget.draft ? l.cl_care_content : l.care_instructions,
       ClinicalAction.followUp => l.vis_reason,
     };
     final name = _name.text.trim();
     final content = _content.text.trim();
     final scheduledAt = visitLocalMillis(_date, _time);
     final selectedDate = DateTime.tryParse(_date);
+    final maxDate = clinicalDateLimit();
+    final dateFormat = DateFormat.yMMMd(l.localeName);
     final valid = switch (action) {
       ClinicalAction.treatment => treatmentValid(
         CareTreatment(name: name, description: content, date: _date),
-        clinicalDateLimit(),
+        maxDate,
       ),
       ClinicalAction.vaccination => vaccinationValid(
         CareVaccination(
@@ -223,7 +221,7 @@ class _ClinicalActionDialogState extends State<ClinicalActionDialog> {
           observations: content.isEmpty ? null : content,
           date: _date,
         ),
-        clinicalDateLimit(),
+        maxDate,
       ),
       ClinicalAction.instructions => careItemValid(content),
       ClinicalAction.followUp =>
@@ -274,6 +272,7 @@ class _ClinicalActionDialogState extends State<ClinicalActionDialog> {
                     children: [
                       if (named)
                         ClinicalInput(
+                          fieldKey: ValueKey(action == ClinicalAction.treatment ? 'cl_treatment_name' : 'cl_vaccine_name'),
                           controller: _name,
                           enabled: true,
                           maxLength: ClinicalTextLimits.short,
@@ -291,8 +290,7 @@ class _ClinicalActionDialogState extends State<ClinicalActionDialog> {
                           label: dateLabel,
                           value: selectedDate == null
                               ? l.vis_date_hint
-                              : DateFormat.yMMMd(l.localeName)
-                                    .format(selectedDate),
+                              : dateFormat.format(selectedDate),
                           hasValue: selectedDate != null,
                           icon: 'link_calendar_official',
                           onTap: () async {
@@ -301,12 +299,18 @@ class _ClinicalActionDialogState extends State<ClinicalActionDialog> {
                               selection: _date,
                               maxDate: action == ClinicalAction.followUp
                                   ? null
-                                  : clinicalDateLimit(),
+                                  : maxDate,
                             );
                             if (mounted && day != null) {
                               setState(() => _date = day);
                             }
                           },
+                        ),
+                      if (named)
+                        LsText(
+                          l.care_date_help(dateFormat.format(DateTime.parse(maxDate))),
+                          size: 11,
+                          color: LivestockVisuals.secondary,
                         ),
                       if (action == ClinicalAction.followUp)
                         ClinicalPicker(
@@ -326,11 +330,18 @@ class _ClinicalActionDialogState extends State<ClinicalActionDialog> {
                           },
                         ),
                       ClinicalInput(
+                        fieldKey: ValueKey(switch (action) {
+                          ClinicalAction.treatment => 'cl_treatment_detail',
+                          ClinicalAction.vaccination => 'cl_vaccine_notes',
+                          ClinicalAction.instructions => 'cl_care_content',
+                          ClinicalAction.followUp => 'clinical_action_reason',
+                        }),
                         controller: _content,
                         enabled: true,
                         label: contentLabel,
                         hint: contentHint,
                         multiline: true,
+                        helper: action == ClinicalAction.followUp ? null : l.cl_text_interface_limit,
                         maxLength: switch (action) {
                           ClinicalAction.followUp => 255,
                           ClinicalAction.treatment =>
@@ -357,7 +368,8 @@ class _ClinicalActionDialogState extends State<ClinicalActionDialog> {
                   ),
                   Expanded(
                     child: LsAction(
-                      l.cl_save,
+                      widget.draft ? l.cl_add : l.cl_save,
+                      actionKey: const ValueKey('cl_apply'),
                       primary: true,
                       enabled: valid,
                       onPressed: () => Navigator.of(context).pop(
@@ -385,6 +397,8 @@ class ClinicalInput extends StatelessWidget {
     required this.maxLength,
     required this.onChanged,
     this.multiline = false,
+    this.fieldKey,
+    this.helper,
   });
 
   final TextEditingController controller;
@@ -394,6 +408,8 @@ class ClinicalInput extends StatelessWidget {
   final int maxLength;
   final ValueChanged<String> onChanged;
   final bool multiline;
+  final Key? fieldKey;
+  final String? helper;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -404,6 +420,7 @@ class ClinicalInput extends StatelessWidget {
       Semantics(
         label: label,
         child: TextField(
+          key: fieldKey,
           controller: controller,
           enabled: enabled,
           minLines: multiline ? 3 : 1,
@@ -415,27 +432,33 @@ class ClinicalInput extends StatelessWidget {
             height: 19,
             color: LivestockVisuals.ink,
           ),
-          decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: poppinsStyle(fontSize: 12, color: neutralSlate),
-            counterStyle: poppinsStyle(
-              fontSize: 10,
+          decoration: livestockInputDecoration(
+            hint: hint,
+            minHeight: multiline ? 86 : 56,
+            radius: 13,
+            padding: const EdgeInsets.symmetric(
+              horizontal: 13,
+              vertical: 13,
+            ),
+          ).copyWith(counterText: ''),
+        ),
+      ),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          Expanded(child: helper == null
+              ? const SizedBox.shrink()
+              : LsText(helper!, size: 10, color: LivestockVisuals.secondary)),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: controller,
+            builder: (context, value, _) => LsText(
+              '${value.text.characters.length}/$maxLength',
+              size: 10,
               color: LivestockVisuals.secondary,
             ),
-            constraints: BoxConstraints(minHeight: multiline ? 86 : 56),
-            isDense: true,
-            filled: true,
-            fillColor: LivestockVisuals.pale,
-            contentPadding: EdgeInsets.symmetric(
-              horizontal: 13,
-              vertical: multiline ? 13 : 18.5,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(13),
-              borderSide: BorderSide.none,
-            ),
           ),
-        ),
+        ],
       ),
     ],
   );

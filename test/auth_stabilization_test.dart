@@ -85,6 +85,17 @@ Future<void> _openLogin(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Finder get _privateBar => find.byKey(const ValueKey('private_bottom_navigation'));
+
+Finder _tab(String label) => find.descendant(of: _privateBar, matching: find.text(label));
+
+Finder _selectedTab(String label) => find.ancestor(
+  of: _tab(label),
+  matching: find.byWidgetPredicate(
+    (widget) => widget is Semantics && widget.properties.selected == true,
+  ),
+);
+
 void main() {
   testWidgets(
     'rancher detail and observation routes share the active livestock model',
@@ -181,6 +192,12 @@ void main() {
         const Duration(seconds: 4),
       );
       expect(find.byKey(const ValueKey('observation_text')), findsOneWidget);
+      expect(_selectedTab('Livestock'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('observation_text')), findsNothing);
+      expect(find.text('Synthetic observation'), findsOneWidget);
+      expect(_selectedTab('Livestock'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -392,6 +409,25 @@ void main() {
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.path, '/home');
       expect(home, findsOneWidget);
+      expect(_selectedTab('Home'), findsOneWidget);
+
+      router.push<void>(rancher ? '/rancher/invite' : '/vet/agenda/new');
+      await tester.pumpAndSettle();
+      expect(_privateBar, findsOneWidget);
+      expect(_selectedTab(rancher ? 'Veterinarians' : 'Schedule'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(home, findsOneWidget);
+      expect(_selectedTab('Home'), findsOneWidget);
+
+      final nextTab = rancher ? 'Livestock' : 'Farmers';
+      await tester.tap(_tab(nextTab));
+      await tester.pumpAndSettle();
+      expect(_selectedTab(nextTab), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(home, findsOneWidget);
+      expect(_selectedTab('Home'), findsOneWidget);
     });
   }
 

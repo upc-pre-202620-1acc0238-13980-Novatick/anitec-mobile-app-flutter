@@ -6,7 +6,6 @@ import '../../../l10n/app_localizations.dart';
 import '../../../app_container.dart';
 import '../../../ui/components/svg_icon.dart';
 import '../../../ui/theme/colors.dart';
-import '../../../ui/theme/typography.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../../livestock/domain/livestock_repository.dart';
 import '../../livestock/presentation/animal_screens.dart';
@@ -150,22 +149,29 @@ class _CareDetailScreenState extends State<CareDetailScreen> {
       final entry = await showDialog<ClinicalActionEntry>(
         context: context,
         barrierColor: Colors.black.withValues(alpha: 0.44),
-        builder: (_) => ClinicalActionDialog(action: action, care: care, title: title),
+        builder: (_) => ClinicalActionDialog(
+          action: action,
+          title: title,
+          initialDate: care.date,
+          initialContent: action == ClinicalAction.instructions ? care.instructions?.content ?? '' : '',
+        ),
       );
       if (!mounted || entry == null) return;
       final repository = context.read<AppContainer>().linking;
       final vm = context.read<BasicCareViewModel>();
-      switch (action) {
-        case ClinicalAction.treatment:
-          await repository.addTreatment(care, CareTreatment(name: entry.name, description: entry.content, date: entry.date));
-        case ClinicalAction.vaccination:
-          await repository.addVaccination(care, CareVaccination(name: entry.name, date: entry.date,
-            observations: entry.content.isEmpty ? null : entry.content));
-        case ClinicalAction.instructions:
-          await repository.saveInstructions(care, entry.content);
-        case ClinicalAction.followUp:
-          await repository.scheduleFollowUp(care, entry.scheduledAt!, entry.content);
-      }
+      await vm.trackWrite(() async {
+        switch (action) {
+          case ClinicalAction.treatment:
+            await repository.addTreatment(care, CareTreatment(name: entry.name, description: entry.content, date: entry.date));
+          case ClinicalAction.vaccination:
+            await repository.addVaccination(care, CareVaccination(name: entry.name, date: entry.date,
+              observations: entry.content.isEmpty ? null : entry.content));
+          case ClinicalAction.instructions:
+            await repository.saveInstructions(care, entry.content);
+          case ClinicalAction.followUp:
+            await repository.scheduleFollowUp(care, entry.scheduledAt!, entry.content);
+        }
+      });
       if (!mounted) return;
       if (action == ClinicalAction.followUp) {
         await context.read<VisitsViewModel>().load();
@@ -204,6 +210,7 @@ class _CareDetailScreenState extends State<CareDetailScreen> {
     return AnimalPage(
       title: l.care_detail,
       onBack: widget.onBack,
+      busy: _working,
       subtitle: care?.title,
       children: [
         if (detail.loading) LsLoading(l.lk_loading),
@@ -479,49 +486,59 @@ class _CareFormScreenState extends State<CareFormScreen> {
           multiline: true,
           label: l.care_description,
           hint: l.care_description_hint,
+          helper: l.cl_text_interface_limit,
           onChanged: vm.description,
         ),
-        const SizedBox(height: 10),
         if (!form.editingCare) ...[
-          LsText(l.cl_draft_heading, bold: true),
-          LsText(l.cl_form_notice, size: 10, color: LivestockVisuals.secondary),
-          const SizedBox(height: 8),
+          _AddButton(
+            key: const ValueKey('cl_add_treatment'),
+            label: l.cl_add_treatment,
+            icon: 'ic_book',
+            accent: const Color(0xFFB45309),
+            onTap: locked ? null : () => _addComponent(context, vm, ClinicalAction.treatment, form.date),
+          ),
           for (var index = 0; index < form.treatments.length; index++)
             _DraftRow(
               label: '${form.treatments[index].name} · ${form.treatments[index].date}',
               onRemove: () => vm.removeTreatment(index),
             ),
+          _AddButton(
+            key: const ValueKey('cl_add_vaccine'),
+            label: l.cl_add_vaccine,
+            icon: 'ic_vaccine',
+            accent: const Color(0xFF3366DD),
+            onTap: locked ? null : () => _addComponent(context, vm, ClinicalAction.vaccination, form.date),
+          ),
           for (var index = 0; index < form.vaccinations.length; index++)
             _DraftRow(
               label: '${form.vaccinations[index].name} · ${form.vaccinations[index].date}',
               onRemove: () => vm.removeVaccination(index),
             ),
+          LsText(l.cl_draft_heading, bold: true),
           for (var index = 0; index < form.careItems.length; index++)
             _DraftRow(label: form.careItems[index], onRemove: () => vm.removeCareItem(index)),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _AddButton(
-                key: const ValueKey('cl_add_treatment'),
-                label: l.cl_add_treatment,
-                onTap: () => _addTreatment(context, vm, form.date),
+          _AddButton(
+            key: const ValueKey('cl_add_care'),
+            label: l.cl_add_care,
+            icon: 'ls_document_official',
+            accent: primaryGreen,
+            onTap: locked ? null : () => _addComponent(context, vm, ClinicalAction.instructions, form.date),
+          ),
+          DecoratedBox(
+            decoration: BoxDecoration(color: LivestockVisuals.mint, borderRadius: BorderRadius.circular(12)),
+            child: Padding(
+              padding: const EdgeInsets.all(11),
+              child: Row(
+                spacing: 9,
+                children: [
+                  const SvgIcon('ls_document_official', size: 19, color: primaryGreen),
+                  Expanded(child: LsText(l.cl_form_notice, size: 11, color: primaryGreen)),
+                ],
               ),
-              _AddButton(
-                key: const ValueKey('cl_add_vaccine'),
-                label: l.cl_add_vaccine,
-                onTap: () => _addVaccination(context, vm, form.date),
-              ),
-              _AddButton(
-                key: const ValueKey('cl_add_care'),
-                label: l.cl_add_care,
-                onTap: () => _addCareItem(context, vm),
-              ),
-            ],
+            ),
           ),
         ] else
           LsNotice(l.cl_edit_existing),
-        const SizedBox(height: 10),
         if (form.busy) LsLoading(l.lk_loading),
         if (form.error != null) ...[
           LsNotice(careFailureText(l, form.error!), error: true),
@@ -536,7 +553,6 @@ class _CareFormScreenState extends State<CareFormScreen> {
             enabled: form.checked && !form.busy,
           ),
         ],
-        const SizedBox(height: 10),
         LsAction(
           l.cl_save,
           expand: true,
@@ -549,158 +565,44 @@ class _CareFormScreenState extends State<CareFormScreen> {
     );
   }
 
-  Future<void> _addTreatment(BuildContext context, BasicCareViewModel vm, String date) async {
+  Future<void> _addComponent(
+    BuildContext context,
+    BasicCareViewModel vm,
+    ClinicalAction action,
+    String date,
+  ) async {
     final l = AppLocalizations.of(context);
-    final name = TextEditingController();
-    final detail = TextEditingController();
-    String selected = date.isEmpty ? clinicalDateLimit() : date;
-    await showDialog<void>(
+    final title = switch (action) {
+      ClinicalAction.treatment => l.cl_treatment_title,
+      ClinicalAction.vaccination => l.cl_vaccine_title,
+      ClinicalAction.instructions => l.cl_care_title,
+      ClinicalAction.followUp => l.care_schedule_followup,
+    };
+    final entry = await showDialog<ClinicalActionEntry>(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
-          title: Text(l.cl_treatment_title, style: poppinsStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  key: const ValueKey('cl_treatment_name'),
-                  controller: name,
-                  decoration: InputDecoration(labelText: l.cl_treatment_name, hintText: l.cl_treatment_hint),
-                ),
-                TextField(
-                  key: const ValueKey('cl_treatment_detail'),
-                  controller: detail,
-                  maxLines: 3,
-                  decoration: InputDecoration(
-                    labelText: l.cl_treatment_detail,
-                    hintText: l.cl_treatment_detail_hint,
-                  ),
-                ),
-                TextButton(
-                  onPressed: () async {
-                    final picked = await showCivilDatePicker(
-                      context,
-                      selection: selected,
-                      maxDate: clinicalDateLimit(),
-                    );
-                    if (picked != null) setState(() => selected = picked);
-                  },
-                  child: Text('${l.cl_treatment_date}: $selected', style: poppinsStyle(fontSize: 12)),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.lk_cancel)),
-            TextButton(
-              key: const ValueKey('cl_apply'),
-              onPressed: () {
-                if (name.text.trim().isEmpty || detail.text.trim().isEmpty) return;
-                vm.addTreatment(CareTreatment(name: name.text.trim(), description: detail.text.trim(), date: selected));
-                Navigator.of(context).pop();
-              },
-              child: Text(l.cl_add),
-            ),
-          ],
-        ),
+      barrierColor: Colors.black.withValues(alpha: 0.44),
+      builder: (_) => ClinicalActionDialog(
+        action: action,
+        title: title,
+        initialDate: date.isEmpty ? clinicalDateLimit() : date,
+        draft: true,
       ),
     );
-  }
-
-  Future<void> _addVaccination(BuildContext context, BasicCareViewModel vm, String date) async {
-    final l = AppLocalizations.of(context);
-    final name = TextEditingController();
-    final notes = TextEditingController();
-    String selected = date.isEmpty ? clinicalDateLimit() : date;
-    await showDialog<void>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
-          title: Text(l.cl_vaccine_title, style: poppinsStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  key: const ValueKey('cl_vaccine_name'),
-                  controller: name,
-                  decoration: InputDecoration(labelText: l.cl_vaccine_name, hintText: l.cl_vaccine_hint),
-                ),
-                TextField(
-                  key: const ValueKey('cl_vaccine_notes'),
-                  controller: notes,
-                  maxLines: 3,
-                  decoration: InputDecoration(
-                    labelText: l.cl_vaccine_notes,
-                    hintText: l.cl_vaccine_notes_hint,
-                  ),
-                ),
-                TextButton(
-                  onPressed: () async {
-                    final picked = await showCivilDatePicker(
-                      context,
-                      selection: selected,
-                      maxDate: clinicalDateLimit(),
-                    );
-                    if (picked != null) setState(() => selected = picked);
-                  },
-                  child: Text('${l.cl_vaccine_date}: $selected', style: poppinsStyle(fontSize: 12)),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.lk_cancel)),
-            TextButton(
-              key: const ValueKey('cl_apply'),
-              onPressed: () {
-                if (name.text.trim().isEmpty) return;
-                vm.addVaccination(CareVaccination(
-                  name: name.text.trim(),
-                  date: selected,
-                  observations: notes.text.trim().isEmpty ? null : notes.text.trim(),
-                ));
-                Navigator.of(context).pop();
-              },
-              child: Text(l.cl_add),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _addCareItem(BuildContext context, BasicCareViewModel vm) async {
-    final l = AppLocalizations.of(context);
-    final content = TextEditingController();
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l.cl_care_title, style: poppinsStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-        content: TextField(
-          key: const ValueKey('cl_care_content'),
-          controller: content,
-          maxLines: 4,
-          maxLength: ClinicalTextLimits.careContent,
-          decoration: InputDecoration(labelText: l.cl_care_content, hintText: l.cl_care_hint),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.lk_cancel)),
-          TextButton(
-            key: const ValueKey('cl_apply'),
-            onPressed: () {
-              if (!careItemValid(content.text)) return;
-              vm.addCareItem(content.text);
-              Navigator.of(context).pop();
-            },
-            child: Text(l.cl_add),
-          ),
-        ],
-      ),
-    );
+    if (!mounted || entry == null) return;
+    switch (action) {
+      case ClinicalAction.treatment:
+        vm.addTreatment(CareTreatment(name: entry.name, description: entry.content, date: entry.date));
+      case ClinicalAction.vaccination:
+        vm.addVaccination(CareVaccination(
+          name: entry.name,
+          date: entry.date,
+          observations: entry.content.isEmpty ? null : entry.content,
+        ));
+      case ClinicalAction.instructions:
+        vm.addCareItem(entry.content);
+      case ClinicalAction.followUp:
+        break;
+    }
   }
 }
 
@@ -725,22 +627,40 @@ class _DraftRow extends StatelessWidget {
 }
 
 class _AddButton extends StatelessWidget {
-  const _AddButton({super.key, required this.label, required this.onTap});
+  const _AddButton({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.accent,
+    required this.onTap,
+  });
 
   final String label;
-  final VoidCallback onTap;
+  final String icon;
+  final Color accent;
+  final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: primaryGreenAccent),
-          ),
-          child: LsText(label, size: 11, bold: true, color: primaryGreen),
+  Widget build(BuildContext context) => OutlinedButton(
+        onPressed: onTap,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: accent,
+          minimumSize: const Size(0, 48),
+          side: BorderSide(color: accent.withValues(alpha: onTap == null ? 0.25 : 0.65)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: 8,
+          children: [
+            SvgIcon(icon, size: 21, color: accent),
+            Flexible(child: LsText(
+              label,
+              bold: true,
+              color: onTap == null ? neutralSlate : accent,
+            )),
+          ],
         ),
       );
 }
@@ -942,21 +862,20 @@ class _CareItemComposerState extends State<_CareItemComposer> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(
-            key: const ValueKey('cl_item_input'),
+          ClinicalInput(
+            fieldKey: const ValueKey('cl_item_input'),
             controller: _content,
+            enabled: !vm.writing,
+            label: l.cl_care_content,
+            hint: l.cl_care_hint,
             maxLength: ClinicalTextLimits.careContent,
-            maxLines: 3,
-            decoration: InputDecoration(
-              hintText: l.cl_care_hint,
-              filled: true,
-              fillColor: LivestockVisuals.pale,
-            ),
+            multiline: true,
+            onChanged: (_) => setState(() {}),
           ),
           LsAction(
             l.cl_add_care,
             expand: true,
-            enabled: careItemValid(_content.text),
+            enabled: !vm.writing && careItemValid(_content.text),
             actionKey: const ValueKey('cl_add_existing'),
             onPressed: () async {
               await vm.addItem(widget.care.id, widget.care.animalId, _content.text);
