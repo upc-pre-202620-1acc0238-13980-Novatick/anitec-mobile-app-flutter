@@ -54,11 +54,15 @@ class _AnitecAppState extends State<AnitecApp> {
       initialLocation: '/',
       refreshListenable: widget.container.profile,
       redirect: (context, state) {
-        final signedIn = widget.container.profile.value != null;
+        final profile = widget.container.profile.value;
         final location = state.matchedLocation;
         final public = location == '/' || location == '/welcome' || location == '/login' || location == '/register';
-        if (!signedIn && !public) return '/welcome';
-        if (signedIn && public && location != '/') return '/home';
+        if (profile == null) return public ? null : '/welcome';
+        if (public && location != '/') return '/home';
+        if (location.startsWith('/rancher/') && profile.role != Role.GANADERO ||
+            location.startsWith('/vet/') && profile.role != Role.VETERINARIO) {
+          return '/home';
+        }
         return null;
       },
       routes: [
@@ -67,7 +71,7 @@ class _AnitecAppState extends State<AnitecApp> {
           onNavigateToLogin: () => context.go('/login'),
           onNavigateToRegister: () => context.go('/register'),
         )),
-        GoRoute(path: '/login', builder: (context, state) => _LoginPage(auth: _authViewModel)),
+        GoRoute(path: '/login', builder: (context, state) => const _LoginPage()),
         GoRoute(path: '/register', builder: (context, state) => _RegisterFlow(registration: _registration)),
         GoRoute(path: '/home', builder: (context, state) => const _HomeShell()),
         ..._rancherRoutes(),
@@ -170,12 +174,11 @@ class WithGreenStatusBar extends StatelessWidget {
 }
 
 class _LoginPage extends StatelessWidget {
-  const _LoginPage({required this.auth});
-
-  final AuthViewModel auth;
+  const _LoginPage();
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthViewModel>();
     final state = auth.uiState;
     return LoginScreen(
       onNavigateToRegister: () => context.go('/register'),
@@ -188,8 +191,10 @@ class _LoginPage extends StatelessWidget {
       logoutBlocked: state.logoutBlocked,
       retryLogout: state.retryLogout,
       unverified: state.unverified,
+      onForgotPasswordClick: () => auth.notice(Notice.recovery),
       onContinueVerification: () => auth.continueVerification((email, password) {
-        context.go('/login');
+        context.read<RegistrationViewModel>().continueVerification(email, password);
+        context.go('/register');
       }),
     );
   }
@@ -215,6 +220,7 @@ class _RegisterFlowState extends State<_RegisterFlow> {
     if (!mounted) return;
     if (widget.registration.uiState.step == RegistrationStep.complete) {
       widget.registration.abandon();
+      context.read<AuthViewModel>().notice(Notice.verified);
       context.go('/login');
     }
   }
@@ -227,7 +233,7 @@ class _RegisterFlowState extends State<_RegisterFlow> {
 
   @override
   Widget build(BuildContext context) {
-    final state = widget.registration.uiState;
+    final state = context.watch<RegistrationViewModel>().uiState;
     if (state.step == RegistrationStep.verify) {
       return VerifyEmailScreen(
         state: state,
