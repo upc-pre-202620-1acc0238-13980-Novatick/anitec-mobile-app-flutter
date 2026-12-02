@@ -29,23 +29,26 @@ class ObservationCard extends StatelessWidget {
       key: ValueKey('observation_${item.id}'),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15)),
       clipBehavior: Clip.antiAlias,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Stack(
         children: [
-          Container(width: 3, color: primaryGreenAccent),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  LsText(item.text, size: 11),
-                  if (metadata.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    LsText(metadata, size: 9, color: LivestockVisuals.secondary),
-                  ],
+          const PositionedDirectional(
+            top: 0,
+            bottom: 0,
+            start: 0,
+            width: 3,
+            child: ColoredBox(color: primaryGreenAccent),
+          ),
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(19, 10, 16, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                LsText(item.text, size: 11),
+                if (metadata.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  LsText(metadata, size: 9, color: LivestockVisuals.secondary),
                 ],
-              ),
+              ],
             ),
           ),
         ],
@@ -208,6 +211,7 @@ class ReadOnlyObservationList extends StatelessWidget {
     final l = AppLocalizations.of(context);
     return AnimalPage(
       title: l.obs_title,
+      pinnedHeader: true,
       onBack: onBack,
       centered: true,
       children: [_ObservationContent(value: value, onRetry: onRetry)],
@@ -236,6 +240,7 @@ class ObservationListScreen extends StatelessWidget {
     final l = AppLocalizations.of(context);
     return AnimalPage(
       title: l.obs_title,
+      pinnedHeader: true,
       onBack: onBack,
       centered: true,
       children: [
@@ -280,8 +285,11 @@ class _ObservationFormState extends State<ObservationForm> {
     final animal = widget.animal;
     if (animal != null && widget.state.confirmedFor == animal.id && _confirmed != animal.id) {
       _confirmed = animal.id;
-      widget.vm.begin();
-      widget.onConfirmed();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        widget.vm.begin();
+        widget.onConfirmed();
+      });
     }
   }
 
@@ -292,6 +300,7 @@ class _ObservationFormState extends State<ObservationForm> {
     if (animal == null) {
       return AnimalPage(
         title: l.obs_add,
+        pinnedHeader: true,
         onBack: widget.onBack,
         centered: true,
         children: [LsNotice(l.animal_missing, error: true)],
@@ -300,6 +309,7 @@ class _ObservationFormState extends State<ObservationForm> {
     final error = widget.state.errors[animal.id];
     return AnimalPage(
       title: l.obs_add,
+      pinnedHeader: true,
       onBack: widget.onBack,
       busy: widget.state.busy,
       centered: true,

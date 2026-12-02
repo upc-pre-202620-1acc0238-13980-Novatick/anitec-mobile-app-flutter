@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../ui/components/shapes.dart';
 import '../../../ui/components/svg_icon.dart';
 import '../../../ui/theme/colors.dart';
 import '../../../ui/theme/typography.dart';
@@ -24,20 +25,18 @@ class AccountScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final top = MediaQuery.paddingOf(context).top;
     return ColoredBox(
       color: Colors.white,
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(height: 24 + top, color: primaryGreenAccent),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 28),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          const Positioned(top: 0, left: 0, right: 0, child: CattleHeaderBand(height: 24)),
+          SingleChildScrollView(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(28, MediaQuery.paddingOf(context).top + 38, 28, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: 28),
                   Text(
                     l.lk_profile,
                     style: poppinsStyle(fontSize: 24, fontWeight: FontWeight.w700, color: primaryGreen),
@@ -47,7 +46,7 @@ class AccountScreen extends StatelessWidget {
                     l.acct_sub,
                     style: poppinsStyle(fontSize: 13, fontWeight: FontWeight.w500, color: neutralSlate),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 14),
                   Container(
                     padding: const EdgeInsets.all(15),
                     decoration: BoxDecoration(
@@ -174,8 +173,8 @@ class AccountScreen extends StatelessWidget {
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

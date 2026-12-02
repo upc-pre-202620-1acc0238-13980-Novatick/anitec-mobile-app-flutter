@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../ui/components/shapes.dart';
 import '../../../ui/components/svg_icon.dart';
 import '../../../ui/theme/colors.dart';
 import '../../../ui/theme/typography.dart';
@@ -51,22 +52,27 @@ class _VisitsAgendaScreenState extends State<VisitsAgendaScreen> {
     final vm = context.watch<VisitsViewModel>();
     final state = vm.state;
     final day = state.day ?? VisitDay.current();
-    final top = MediaQuery.paddingOf(context).top;
     return ColoredBox(
       color: Colors.white,
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(height: 30 + top, color: primaryGreenAccent),
+            const CattleHeaderBand(),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
                 children: [
-                  LsText(l.vis_agenda, size: 24, bold: true, color: primaryGreen),
-                  LsText(l.vis_agenda_sub, size: 13, color: neutralSlate),
-                  const SizedBox(height: 6),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 3,
+                    children: [
+                      LsText(l.vis_agenda, size: 24, bold: true, color: primaryGreen),
+                      LsText(l.vis_agenda_sub, size: 13, color: neutralSlate),
+                    ],
+                  ),
                   Row(
                     children: [
                       IconButton(
@@ -135,7 +141,6 @@ class _VisitsAgendaScreenState extends State<VisitsAgendaScreen> {
                       ],
                     ],
                   ),
-                  const SizedBox(height: 12),
                   LsAction(
                     l.lk_schedule,
                     expand: true,
@@ -144,18 +149,16 @@ class _VisitsAgendaScreenState extends State<VisitsAgendaScreen> {
                     actionKey: const ValueKey('vis_schedule'),
                     onPressed: widget.onSchedule,
                   ),
-                  const SizedBox(height: 12),
                   LsText(visitDate(context, day.start, 'EEEE, d MMMM'), bold: true),
-                  const SizedBox(height: 8),
                   if (state.agenda.loading) LsLoading(l.lk_loading),
                   if (state.agenda.error != null) ...[
                     VisitReadError(state.agenda.error!),
                     LsAction(l.lk_reload, onPressed: vm.load),
                   ],
                   if (state.agenda.value case final items?)
-                    if (items.isEmpty)
+                    if (items.isEmpty && !state.agenda.loading && state.agenda.error == null)
                       const VeterinaryAgendaPlaceholder(today: true, available: true)
-                    else
+                    else if (items.isNotEmpty)
                       VisitRows(items: items, select: widget.onVisit),
                 ],
               ),
@@ -211,6 +214,7 @@ class _VisitDetailScreenState extends State<VisitDetailScreen> {
         final item = state.detail?.id == widget.id ? state.detail : null;
         return AnimalPage(
           title: l.vis_detail,
+          titleSize: 20,
           onBack: widget.onBack,
           subtitle: item?.reason,
           children: [
@@ -288,6 +292,8 @@ class _VisitScheduleScreenState extends State<VisitScheduleScreen> {
     }
     return AnimalPage(
       title: l.lk_schedule,
+      pinnedHeader: true,
+      titleSize: 20,
       onBack: () {
         if (vm.dismiss()) widget.onBack();
       },
@@ -296,7 +302,6 @@ class _VisitScheduleScreenState extends State<VisitScheduleScreen> {
       children: [
         VisitFormFields(vm: vm, form: form, modal: false),
         Container(
-          margin: const EdgeInsets.only(top: 10),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           decoration: BoxDecoration(color: vetShortcutBackground, borderRadius: BorderRadius.circular(12)),
           child: Row(
@@ -309,9 +314,8 @@ class _VisitScheduleScreenState extends State<VisitScheduleScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 10),
-        VisitFormFeedback(vm: vm, state: state),
-        const SizedBox(height: 10),
+        if (form.busy || form.error != null || form.uncertain)
+          VisitFormFeedback(vm: vm, state: state),
         LsAction(
           l.vis_save,
           expand: true,
@@ -442,6 +446,7 @@ class _VisitFormFieldsState extends State<VisitFormFields> {
             valueColor: form.owner == null ? neutralSlate : LivestockVisuals.ink,
             onSelect: vm.chooseOwner,
           ),
+          const SizedBox(height: 12),
           if (form.animals.loading) LsLoading(l.lk_loading),
           if (form.animals.error != null) ...[
             VisitReadError(form.animals.error!),
@@ -473,14 +478,24 @@ class _VisitFormFieldsState extends State<VisitFormFields> {
         const SizedBox(height: 10),
         LsText('${l.vis_reason} *', size: 12),
         const SizedBox(height: 6),
-        TextField(
-          key: const ValueKey('vis_reason'),
-          controller: _reason,
-          enabled: enabled,
-          maxLength: 255,
-          onChanged: vm.reason,
-          decoration: InputDecoration(hintText: l.vis_reason_hint, filled: true, fillColor: LivestockVisuals.pale),
+        Semantics(
+          label: l.vis_reason,
+          child: TextField(
+            key: const ValueKey('vis_reason'),
+            controller: _reason,
+            enabled: enabled,
+            maxLength: 255,
+            onChanged: vm.reason,
+            style: poppinsStyle(fontSize: 12, height: 20, color: LivestockVisuals.ink),
+            decoration: livestockInputDecoration(
+              minHeight: 48,
+              radius: 14,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              hint: l.vis_reason_hint,
+            ).copyWith(counterText: ''),
+          ),
         ),
+        const SizedBox(height: 12),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -550,18 +565,23 @@ class _PickerField extends StatelessWidget {
         children: [
           LsText(label, size: 12),
           const SizedBox(height: 6),
-          GestureDetector(
-            key: ValueKey(tag),
-            onTap: enabled ? onTap : null,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 48),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(color: LivestockVisuals.pale, borderRadius: BorderRadius.circular(14)),
-              child: Row(
-                children: [
-                  Expanded(child: LsText(value, size: 12, color: neutralSlate)),
-                  SvgIcon(icon, size: 18),
-                ],
+          Semantics(
+            label: label,
+            button: true,
+            enabled: enabled,
+            child: GestureDetector(
+              key: ValueKey(tag),
+              onTap: enabled ? onTap : null,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 48),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(color: LivestockVisuals.pale, borderRadius: BorderRadius.circular(14)),
+                child: Row(
+                  children: [
+                    Expanded(child: LsText(value, size: 12, color: neutralSlate)),
+                    SvgIcon(icon, size: icon == 'visit_clock_official' ? 16 : 20),
+                  ],
+                ),
               ),
             ),
           ),
@@ -604,9 +624,7 @@ class VisitFormFeedback extends StatelessWidget {
 }
 
 class VisitRescheduleModal extends StatefulWidget {
-  const VisitRescheduleModal({super.key, required this.onRescheduled});
-
-  final ValueChanged<HomeVisit> onRescheduled;
+  const VisitRescheduleModal({super.key});
 
   @override
   State<VisitRescheduleModal> createState() => _VisitRescheduleModalState();
@@ -619,11 +637,11 @@ class _VisitRescheduleModalState extends State<VisitRescheduleModal> {
     final reschedule = context.watch<VisitsViewModel>().state.reschedule;
     if (reschedule.confirmed != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
         final vm = context.read<VisitsViewModel>();
         final confirmed = vm.state.reschedule.confirmed;
         if (confirmed != null && vm.closeReschedule()) {
-          Navigator.of(context).maybePop();
-          widget.onRescheduled(confirmed);
+          Navigator.of(context).pop(confirmed);
         }
       });
     }
@@ -635,11 +653,14 @@ class _VisitRescheduleModalState extends State<VisitRescheduleModal> {
     final vm = context.watch<VisitsViewModel>();
     final form = vm.state.reschedule;
     final locked = form.busy || form.uncertain;
-    return Container(
+    return PopScope(
+      canPop: !locked,
+      child: Container(
       key: const ValueKey('visit_reschedule_modal'),
+      constraints: const BoxConstraints(maxWidth: 332, maxHeight: 620),
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
-      child: Column(
+      child: SingleChildScrollView(child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -696,7 +717,7 @@ class _VisitRescheduleModalState extends State<VisitRescheduleModal> {
                   l.lk_cancel,
                   enabled: !locked,
                   onPressed: () {
-                    if (vm.closeReschedule()) Navigator.of(context).maybePop();
+                    if (vm.closeReschedule()) Navigator.of(context).pop();
                   },
                 ),
               ),
@@ -715,6 +736,7 @@ class _VisitRescheduleModalState extends State<VisitRescheduleModal> {
             ],
           ),
         ],
+      )),
       ),
     );
   }
@@ -725,15 +747,18 @@ Future<void> showVisitRescheduleModal(BuildContext context, ValueChanged<HomeVis
   final vm = context.read<VisitsViewModel>();
   vm.beginReschedule();
   if (vm.state.reschedule.visit == null) return;
-  await showDialog<void>(
+  final result = await showDialog<HomeVisit>(
     context: context,
     barrierColor: Colors.black.withValues(alpha: 0.44),
-    builder: (context) => Dialog(
-      insetPadding: const EdgeInsets.all(22),
+    builder: (context) => const Dialog(
+      insetPadding: EdgeInsets.all(22),
       backgroundColor: Colors.transparent,
-      child: VisitRescheduleModal(onRescheduled: onRescheduled),
+      child: VisitRescheduleModal(),
     ),
   );
+  if (!context.mounted) return;
+  vm.closeReschedule();
+  if (result != null) onRescheduled(result);
 }
 
 extension _Let<T> on T {

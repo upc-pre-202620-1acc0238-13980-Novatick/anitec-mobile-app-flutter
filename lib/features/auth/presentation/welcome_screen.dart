@@ -84,10 +84,10 @@ class WelcomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             Padding(
-              padding: EdgeInsets.only(
+              padding: const EdgeInsets.only(
                 left: 24,
                 right: 24,
-                bottom: 20 + MediaQuery.paddingOf(context).bottom,
+                bottom: 20,
               ),
               child: Column(
                 children: [

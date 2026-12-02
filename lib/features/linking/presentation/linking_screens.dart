@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../ui/components/shapes.dart';
 import '../../../ui/components/svg_icon.dart';
 import '../../../ui/theme/colors.dart';
 import '../../../ui/theme/typography.dart';
@@ -13,7 +14,7 @@ import '../domain/linking_repository.dart';
 import 'linking_view_model.dart';
 import 'visit_visuals.dart';
 
-const Color _dangerRed = Color(0xFFDF6262);
+const Color _dangerRed = LivestockVisuals.destructive;
 
 String linkDate(BuildContext context, String value) => value.length >= 10 ? value.substring(0, 10) : value;
 
@@ -99,7 +100,7 @@ class LinkPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(height: 30, color: primaryGreenAccent),
+            const CattleHeaderBand(),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               child: Column(
@@ -169,17 +170,17 @@ class LinkCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.only(bottom: 2),
         child: GestureDetector(
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(15),
               border: Border.all(color: LivestockVisuals.border),
             ),
-            child: Row(children: [child]),
+            child: child,
           ),
         ),
       );
@@ -252,6 +253,7 @@ class _InviteVetScreenState extends State<InviteVetScreen> {
     final locked = state.busy || state.uncertain || state.sent != null;
     return AnimalPage(
       title: l.lk_invite,
+      pinnedHeader: true,
       onBack: widget.onBack,
       busy: state.busy,
       subtitle: l.lk_invite_sub,
@@ -306,23 +308,35 @@ class _InviteVetScreenState extends State<InviteVetScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 12),
-        LsText('${l.lk_email} *', size: 12, bold: true),
-        const SizedBox(height: 6),
-        TextField(
-          key: const ValueKey('link_email'),
-          controller: _email,
-          enabled: !locked,
-          keyboardType: TextInputType.emailAddress,
-          onChanged: (_) => setState(() => _touched = true),
-          decoration: InputDecoration(hintText: l.lk_email_hint, filled: true, fillColor: LivestockVisuals.pale),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 6,
+          children: [
+            LsText('${l.lk_email} *', size: 12, bold: true),
+            Semantics(
+              label: l.lk_email,
+              child: TextField(
+                key: const ValueKey('link_email'),
+                controller: _email,
+                enabled: !locked,
+                keyboardType: TextInputType.emailAddress,
+                onChanged: (_) => setState(() => _touched = true),
+                style: poppinsStyle(fontSize: 13, height: 19, color: LivestockVisuals.ink),
+                decoration: livestockInputDecoration(
+                  minHeight: 56,
+                  radius: 13,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  hint: l.lk_email_hint,
+                ),
+              ),
+            ),
+          ],
         ),
         if (_touched && !validVetEmail(_email.text))
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: LsText(l.lk_email_error, size: 11, color: const Color(0xFFAE4141)),
           ),
-        const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.all(11),
           decoration: BoxDecoration(color: vetShortcutBackground, borderRadius: BorderRadius.circular(13)),
@@ -334,9 +348,8 @@ class _InviteVetScreenState extends State<InviteVetScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 10),
-        LinkFeedback(state: state, onAck: vm.acknowledgeUncertain),
-        const SizedBox(height: 10),
+        if (state.error != null || state.uncertain || state.notice != null || state.busy)
+          LinkFeedback(state: state, onAck: vm.acknowledgeUncertain),
         LsAction(
           l.lk_send,
           expand: true,
@@ -566,28 +579,20 @@ class _VeterinarianFarmersScreenState extends State<VeterinarianFarmersScreen> {
       subtitle: farmers.value != null ? l.lk_link_count(farmers.value!.length) : l.lk_farmer_sub,
       onRefresh: vm.refresh,
       children: [
-        TextField(
-          key: const ValueKey('link_search'),
+        LsSearchInput(
+          fieldKey: const ValueKey('link_search'),
           controller: _search,
-          decoration: InputDecoration(
-            hintText: l.lk_search,
-            prefixIcon: const SvgIcon('ic_search', size: 20, color: neutralSlate),
-            filled: true,
-            fillColor: LivestockVisuals.pale,
-          ),
+          hint: l.lk_search,
         ),
-        const SizedBox(height: 10),
-        LinkFeedback(state: state, onAck: vm.acknowledgeUncertain),
-        const SizedBox(height: 10),
+        if (state.error != null || state.uncertain || state.notice != null || state.busy)
+          LinkFeedback(state: state, onAck: vm.acknowledgeUncertain),
         LsText(l.lk_active, bold: true),
-        const SizedBox(height: 8),
         if (farmers.loading) LsLoading(l.lk_loading),
         if (farmers.error != null) LinkError(farmers.error!),
         if (state.pending.loading) LsLoading(l.lk_loading),
         if (state.pending.error != null) LinkError(state.pending.error!),
         if (state.capacity.value case final capacity?)
           LsText(l.lk_capacity_label(capacity.active, capacity.allowed), size: 10, color: neutralSlate),
-        const SizedBox(height: 8),
         if (farmers.value case final items?) ...[
           if (items.isEmpty)
             LsNotice(l.lk_no_links)
@@ -620,7 +625,6 @@ class _VeterinarianFarmersScreenState extends State<VeterinarianFarmersScreen> {
               ),
             ),
         ],
-        const SizedBox(height: 8),
         Row(
           children: [
             Expanded(
@@ -855,9 +859,7 @@ class _LinkedFarmerDetailScreenState extends State<LinkedFarmerDetailScreen> {
             ),
           ),
         ],
-        const SizedBox(height: 10),
         LsText(l.lk_farms, size: 13, bold: true),
-        const SizedBox(height: 8),
         if (scoped && state.farms.loading) LsLoading(l.lk_loading),
         if (scoped && state.farms.error != null) LinkError(state.farms.error!),
         if (!scoped) LsLoading(l.lk_loading),
@@ -865,7 +867,6 @@ class _LinkedFarmerDetailScreenState extends State<LinkedFarmerDetailScreen> {
           if (farms.isEmpty) LsNotice(l.lk_no_farms),
           for (final farm in farms)
             Container(
-              margin: const EdgeInsets.only(bottom: 8),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
@@ -894,13 +895,15 @@ class _LinkedFarmerDetailScreenState extends State<LinkedFarmerDetailScreen> {
               onPressed: widget.onAnimals,
             ),
         ],
-        const SizedBox(height: 8),
-        TextButton(
-          onPressed: () {
-            context.read<LinkingViewModel>().refresh();
-            context.read<LinkingViewModel>().readFarms(widget.id);
-          },
-          child: LsText(l.lk_reload, size: 11, color: primaryGreen),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            onPressed: () {
+              context.read<LinkingViewModel>().refresh();
+              context.read<LinkingViewModel>().readFarms(widget.id);
+            },
+            child: LsText(l.lk_reload, size: 11, color: primaryGreen),
+          ),
         ),
       ],
     );

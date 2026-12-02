@@ -227,6 +227,17 @@ abstract class LinkingRepository {
   Future<CareItem> addCareItem(String attentionId, String animalId, String content) =>
       throw AuthFailure(AuthProblem.forbidden, status: 403);
 
+  Future<void> addTreatment(BasicCare care, CareTreatment treatment) =>
+      throw AuthFailure(AuthProblem.forbidden, status: 403);
+
+  Future<void> addVaccination(BasicCare care, CareVaccination vaccination) =>
+      throw AuthFailure(AuthProblem.forbidden, status: 403);
+
+  Future<void> saveInstructions(BasicCare care, String content) =>
+      throw AuthFailure(AuthProblem.forbidden, status: 403);
+
+  Future<void> scheduleFollowUp(BasicCare care, int scheduledAt, String reason) =>
+      throw AuthFailure(AuthProblem.forbidden, status: 403);
   Future<List<CareSummary>> medicalHistory(String animalId) =>
       throw AuthFailure(AuthProblem.forbidden, status: 403);
 

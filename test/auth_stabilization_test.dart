@@ -85,7 +85,185 @@ Future<void> _openLogin(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Finder get _privateBar => find.byKey(const ValueKey('private_bottom_navigation'));
+
+Finder _tab(String label) => find.descendant(of: _privateBar, matching: find.text(label));
+
+Finder _selectedTab(String label) => find.ancestor(
+  of: _tab(label),
+  matching: find.byWidgetPredicate(
+    (widget) => widget is Semantics && widget.properties.selected == true,
+  ),
+);
+
 void main() {
+  testWidgets(
+    'rancher detail and observation routes share the active livestock model',
+    (tester) async {
+      const animalId = '22222222-2222-4222-8222-222222222222';
+      const farmId = '33333333-3333-4333-8333-333333333333';
+      const speciesId = '44444444-4444-4444-8444-444444444444';
+      var observationReads = 0;
+      final store = _MemorySessionStore()
+        ..record = SessionRecord(
+          accountId: _accountId,
+          email: _email,
+          role: Role.GANADERO.name,
+          access: 'fixture-access',
+          refresh: 'fixture-refresh',
+          expiresAt: DateTime.now()
+              .add(const Duration(minutes: 5))
+              .millisecondsSinceEpoch,
+          persistent: true,
+        );
+      final dio = _dio((request) {
+        if (request.path == 'animals/$animalId/observations') {
+          observationReads++;
+        }
+        return _response(
+          request,
+          200,
+          data: switch (request.path) {
+            'account/me' => {
+              'id': _accountId,
+              'email': _email,
+              'role': Role.GANADERO.name,
+              'name': 'QA',
+              'lastName': 'Fixture',
+              'emailVerified': true,
+            },
+            'animals/$animalId' => {
+              'id': animalId,
+              'code': 'QA-01',
+              'name': 'Luna QA',
+              'species': 'Bovino',
+              'speciesId': speciesId,
+              'sex': 'HEMBRA',
+              'status': 'ACTIVO',
+              'farmId': farmId,
+              'farmName': 'Finca QA',
+              'version': 1,
+            },
+            'farms/$farmId' => {
+              'id': farmId,
+              'name': 'Finca QA',
+              'ownerId': _accountId,
+              'createdAt': '2035-06-01T14:30:00Z',
+            },
+            'animals/$animalId/observations' => [
+              {
+                'id': _accountId,
+                'text': 'Synthetic observation',
+                'date': '2026-12-02',
+              },
+            ],
+            _ => const <Object>[],
+          },
+        );
+      });
+      await _openApp(tester, AppContainer(dio: dio, sessionStore: store));
+      final router = GoRouter.of(
+        tester.element(find.byType(RancherHomeScreen)),
+      );
+      router.push<void>('/rancher/animal/$animalId');
+      await tester.pumpAndSettle(
+        const Duration(milliseconds: 100),
+        EnginePhase.sendSemanticsUpdate,
+        const Duration(seconds: 4),
+      );
+      expect(find.text('Luna QA'), findsOneWidget);
+      expect(find.text('Synthetic observation'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      final beforeList = observationReads;
+      router.push<void>('/rancher/animal/$animalId/observations');
+      await tester.pumpAndSettle(
+        const Duration(milliseconds: 100),
+        EnginePhase.sendSemanticsUpdate,
+        const Duration(seconds: 4),
+      );
+      expect(find.text('Synthetic observation'), findsOneWidget);
+      expect(observationReads, beforeList + 1);
+
+      await tester.tap(find.text('Add observation'));
+      await tester.pumpAndSettle(
+        const Duration(milliseconds: 100),
+        EnginePhase.sendSemanticsUpdate,
+        const Duration(seconds: 4),
+      );
+      expect(find.byKey(const ValueKey('observation_text')), findsOneWidget);
+      expect(_selectedTab('Livestock'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('observation_text')), findsNothing);
+      expect(find.text('Synthetic observation'), findsOneWidget);
+      expect(_selectedTab('Livestock'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'startup shows preparation, times out, and ignores the previous late result',
+    (tester) async {
+      final oldRequest = Completer<void>();
+      final store = _MemorySessionStore()
+        ..record = SessionRecord(
+          accountId: _accountId,
+          email: _email,
+          role: Role.GANADERO.name,
+          access: 'fixture-access',
+          refresh: 'fixture-refresh',
+          expiresAt: DateTime.now()
+              .add(const Duration(minutes: 5))
+              .millisecondsSinceEpoch,
+          persistent: true,
+        );
+      var requests = 0;
+      final dio = _dio((request) async {
+        if (request.path != 'account/me') {
+          return _response(request, 200, data: const <Object>[]);
+        }
+        requests++;
+        if (requests == 1) await oldRequest.future;
+        return _response(
+          request,
+          200,
+          data: {
+            'id': _accountId,
+            'email': _email,
+            'role': Role.GANADERO.name,
+            'name': 'QA',
+            'lastName': 'Fixture',
+            'emailVerified': true,
+          },
+        );
+      });
+      final container = AppContainer(dio: dio, sessionStore: store);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(414, 896);
+      tester.binding.platformDispatcher.localeTestValue = const Locale('en');
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.binding.platformDispatcher.clearLocaleTestValue);
+      addTearDown(container.dispose);
+      await tester.pumpWidget(AnitecApp(container: container));
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.text('Getting ANITEC ready'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 73));
+      expect(find.text('Could not connect to ANITEC'), findsOneWidget);
+      oldRequest.complete();
+      await tester.pumpAndSettle();
+      expect(container.profile.value, isNull);
+
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(requests, 2);
+      expect(container.profile.value?.role, Role.GANADERO);
+      expect(find.byType(RancherHomeScreen), findsOneWidget);
+    },
+  );
+
   testWidgets('login renders pending and rejected states', (tester) async {
     final reply = Completer<void>();
     final dio = _dio((request) async {
@@ -231,6 +409,25 @@ void main() {
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.path, '/home');
       expect(home, findsOneWidget);
+      expect(_selectedTab('Home'), findsOneWidget);
+
+      router.push<void>(rancher ? '/rancher/invite' : '/vet/agenda/new');
+      await tester.pumpAndSettle();
+      expect(_privateBar, findsOneWidget);
+      expect(_selectedTab(rancher ? 'Veterinarians' : 'Schedule'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(home, findsOneWidget);
+      expect(_selectedTab('Home'), findsOneWidget);
+
+      final nextTab = rancher ? 'Livestock' : 'Farmers';
+      await tester.tap(_tab(nextTab));
+      await tester.pumpAndSettle();
+      expect(_selectedTab(nextTab), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(home, findsOneWidget);
+      expect(_selectedTab('Home'), findsOneWidget);
     });
   }
 

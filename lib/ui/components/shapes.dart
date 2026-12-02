@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/colors.dart';
+
 /// `CurvedHeaderShape` from `HeaderShape.kt`.
 class CurvedHeaderClipper extends CustomClipper<Path> {
   const CurvedHeaderClipper();
@@ -108,6 +110,30 @@ class CattleHeaderClipper extends CustomClipper<Path> {
 
   @override
   bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
+}
+
+class CattleHeaderBand extends StatelessWidget {
+  const CattleHeaderBand({super.key, this.height = 30});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ColoredBox(
+            color: primaryGreenAccent,
+            child: SizedBox(height: MediaQuery.paddingOf(context).top),
+          ),
+          SizedBox(
+            height: height,
+            child: const HeaderShape(
+              clipper: CattleHeaderClipper(),
+              child: ColoredBox(color: primaryGreenAccent),
+            ),
+          ),
+        ],
+      );
 }
 
 /// Renders `child` clipped by one of the ANITEC header curves.

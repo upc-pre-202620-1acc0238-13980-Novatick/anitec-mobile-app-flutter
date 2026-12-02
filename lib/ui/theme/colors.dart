@@ -20,3 +20,10 @@ const Color dividerGray = Color(0xFFE2E8F0);
 const Color vetShortcutBackground = Color(0xFFF4FCF7);
 const Color fieldFill = Color(0xFFF3F5F8);
 const Color darkSurface = Color(0xFF1E1E1E);
+
+const Color authDisabledFill = Color(0xFFE7E7E7);
+const Color authDisabledInk = Color(0xFFA7A8A9);
+
+const Color startupGreen = Color(0xFF009F65);
+const Color startupText = Color(0xFF53635A);
+const Color startupMint = Color(0xFFE7F7EF);

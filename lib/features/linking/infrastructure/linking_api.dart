@@ -32,6 +32,21 @@ class LinkingApi {
   Future<Response<dynamic>> addCareItem(String bearer, String id, Map<String, dynamic> body) =>
       _dio.post<dynamic>('attentions/$id/care-items', data: body, options: _auth(bearer));
 
+  Future<Response<dynamic>> addTreatment(String bearer, String id, Map<String, dynamic> body) =>
+      _dio.post<dynamic>('attentions/$id/treatments', data: body, options: _auth(bearer));
+
+  Future<Response<dynamic>> addVaccination(String bearer, String id, Map<String, dynamic> body) =>
+      _dio.post<dynamic>('attentions/$id/vaccinations', data: body, options: _auth(bearer));
+
+  Future<Response<dynamic>> saveInstructions(String bearer, String id, String content, {required bool editing}) =>
+      _dio.request<dynamic>(
+        'attentions/$id/instructions',
+        data: {'content': content},
+        options: Options(method: editing ? 'PUT' : 'POST', headers: {'Authorization': bearer}),
+      );
+
+  Future<Response<dynamic>> scheduleFollowUp(String bearer, Map<String, dynamic> body) =>
+      _dio.post<dynamic>('visits/follow-up', data: body, options: _auth(bearer));
   Future<Response<dynamic>> upcomingVisits(String bearer) =>
       _dio.get<dynamic>('visits/upcoming', options: _auth(bearer));
 

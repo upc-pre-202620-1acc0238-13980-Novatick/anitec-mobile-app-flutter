@@ -740,5 +740,14 @@
   "vis_ack": "Ya revisé la agenda; permitir otra operación",
   "vis_choose": "Elegir",
   "vis_previous": "Fechas anteriores",
-  "vis_next": "Fechas siguientes"
+  "vis_next": "Fechas siguientes",
+  "startup_title": "Preparando ANITEC",
+  "startup_connecting": "Estamos estableciendo la conexión con nuestro servidor.",
+  "startup_cold_hint": "Si el servidor estaba en reposo, la conexión puede tardar alrededor de un minuto.",
+  "startup_thanks": "Gracias por tu paciencia.",
+  "startup_footer": "ANITEC · Cuidamos lo que importa",
+  "startup_error_title": "No pudimos conectar con ANITEC",
+  "startup_network_error": "No se pudo completar la conexión. Comprueba tu acceso a Internet y vuelve a intentarlo.",
+  "startup_server_error": "El servidor no está disponible en este momento. Vuelve a intentarlo en unos instantes.",
+  "care_schedule_followup": "Programar control"
 }

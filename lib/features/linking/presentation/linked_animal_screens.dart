@@ -248,94 +248,35 @@ class _LinkedAnimalDetailScreenState extends State<LinkedAnimalDetailScreen> {
         ? state.observations
         : const LinkRead<List<AnimalObservation>>(loading: true);
     final animal = read.value;
-    final colors = animal == null ? null : animalStatusColors(animal.status);
-    return AnimalPage(
-      title: animal?.name ?? animal?.code ?? l.care_animal,
+    return AnimalDetailScreen(
+      state: LivestockState(
+        animalDetailId: widget.animalId,
+        animalDetail: ReadState(value: animal, loading: read.loading, failed: read.failed),
+        animalDetailError: read.error,
+      ),
       onBack: widget.onBack,
-      subtitle: read.failed ? l.lk_error : null,
-      children: [
-        if (read.loading) LsLoading(l.lk_loading),
-        if (read.error != null) ...[
-          LinkError(read.error!),
-          LsAction(
-            l.lk_reload,
-            onPressed: () => vm.readAnimal(widget.farmerId, widget.animalId),
-          ),
-        ],
-        if (animal != null) ...[
-          Row(
-            children: [
-              AnimalSpeciesImage(animal.species, photoUrl: animal.photoUrl),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    LsText(animal.code, size: 12, color: neutralSlate),
-                    LsText(animal.species, size: 15, bold: true),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: colors!.background,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: LsText(statusBadge(l, animal.status), size: 10, bold: true, color: colors.foreground),
-                        ),
-                        const SizedBox(width: 6),
-                        LsText(l.lk_access_active, size: 9, color: primaryGreen),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: LivestockVisuals.border),
-            ),
-            child: Column(
-              children: [
-                _InfoRow(icon: 'link_farm_official', label: l.ls_location, value: animal.farmName),
-                const Divider(height: 1, color: LivestockVisuals.border),
-                _InfoRow(
-                  icon: 'ic_cow',
-                  label: l.animal_sex,
-                  value: animal.sex.name,
-                ),
-                const Divider(height: 1, color: LivestockVisuals.border),
-                _InfoRow(
-                  icon: 'ic_calendar',
-                  label: l.animal_birth_label,
-                  value: animal.birthDate ?? '—',
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
+      onRetry: () {
+        vm.readAnimal(widget.farmerId, widget.animalId);
+        vm.readObservations(widget.farmerId, widget.animalId);
+      },
+      readOnly: true,
+      observations: (_) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 13,
+        children: [
           ReadOnlyObservationSection(
-            value: ReadState(
-              value: observations.value,
-              loading: observations.loading,
-              failed: observations.failed,
-            ),
+            value: ReadState(value: observations.value, loading: observations.loading, failed: observations.failed),
             onRetry: () => vm.readObservations(widget.farmerId, widget.animalId),
             onAll: widget.onAllObservations ?? () {},
           ),
-          const SizedBox(height: 10),
-          LatestCareSection(
-            animal: animal,
-            onCare: widget.onCare ?? (_) {},
-            onHistory: widget.onHistory ?? () {},
-          ),
-          const SizedBox(height: 10),
+          if (animal != null)
+            LatestCareSection(
+              animal: animal,
+              onCare: widget.onCare ?? (_) {},
+              onHistory: widget.onHistory ?? () {},
+            ),
           Row(
+            spacing: 10,
             children: [
               Expanded(
                 child: VeterinaryShortcut(
@@ -346,7 +287,6 @@ class _LinkedAnimalDetailScreenState extends State<LinkedAnimalDetailScreen> {
                   onTap: widget.onSchedule,
                 ),
               ),
-              const SizedBox(width: 10),
               Expanded(
                 child: VeterinaryShortcut(
                   label: l.lk_record_care,
@@ -359,37 +299,9 @@ class _LinkedAnimalDetailScreenState extends State<LinkedAnimalDetailScreen> {
             ],
           ),
         ],
-      ],
+      ),
     );
   }
-}
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.icon, required this.label, required this.value});
-
-  final String icon;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            SizedBox(width: 24, child: SvgIcon(icon, size: 21)),
-            const SizedBox(width: 11),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  LsText(label, size: 10, color: neutralSlate),
-                  LsText(value, size: 11, bold: true, color: primaryGreen),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
 }
 
 class LinkedObservationsScreen extends StatefulWidget {

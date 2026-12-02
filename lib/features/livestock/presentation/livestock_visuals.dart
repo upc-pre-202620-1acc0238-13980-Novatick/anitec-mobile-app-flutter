@@ -16,9 +16,35 @@ abstract final class LivestockVisuals {
   static const mint = Color(0xFFE8F9EE);
   static const error = Color(0xFFAE4141);
   static const errorBackground = Color(0xFFFFF0F0);
+  static const destructive = Color(0xFFDF6262);
   static const sold = Color(0xFFFFF7DF);
   static const soldText = Color(0xFF806014);
+
+  static const menuShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(14)),
+    side: BorderSide(color: border),
+  );
 }
+
+InputDecoration livestockInputDecoration({
+  required double minHeight,
+  required double radius,
+  required EdgeInsetsGeometry padding,
+  String? hint,
+  double hintSize = 12,
+}) => InputDecoration(
+      hintText: hint,
+      hintStyle: poppinsStyle(fontSize: hintSize, color: neutralSlate),
+      constraints: BoxConstraints(minHeight: minHeight),
+      contentPadding: padding,
+      filled: true,
+      fillColor: LivestockVisuals.pale,
+      isDense: true,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(radius),
+        borderSide: BorderSide.none,
+      ),
+    );
 
 /// `LsText`.
 class LsText extends StatelessWidget {
@@ -241,40 +267,80 @@ class LsEmpty extends StatelessWidget {
       );
 }
 
-class LsSearch extends StatelessWidget {
+class LsSearch extends StatefulWidget {
   const LsSearch({super.key, required this.value, required this.onChanged});
 
   final String value;
   final ValueChanged<String> onChanged;
 
   @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return TextField(
-      key: const ValueKey('livestock_search'),
-      controller: TextEditingController(text: value)..selection = TextSelection.collapsed(offset: value.length),
+  State<LsSearch> createState() => _LsSearchState();
+}
+
+class _LsSearchState extends State<LsSearch> {
+  late final _controller = TextEditingController(text: widget.value);
+
+  @override
+  void didUpdateWidget(covariant LsSearch oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.value != widget.value && _controller.text != widget.value) {
+      _controller.value = TextEditingValue(
+        text: widget.value,
+        selection: TextSelection.collapsed(offset: widget.value.length),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => LsSearchInput(
+        fieldKey: const ValueKey('livestock_search'),
+        controller: _controller,
+        hint: AppLocalizations.of(context).ls_search,
+        onChanged: widget.onChanged,
+      );
+}
+
+class LsSearchInput extends StatelessWidget {
+  const LsSearchInput({
+    super.key,
+    required this.fieldKey,
+    required this.controller,
+    required this.hint,
+    this.onChanged,
+  });
+
+  final Key fieldKey;
+  final TextEditingController controller;
+  final String hint;
+  final ValueChanged<String>? onChanged;
+
+  @override
+  Widget build(BuildContext context) => TextField(
+      key: fieldKey,
+      controller: controller,
       onChanged: onChanged,
       textInputAction: TextInputAction.search,
-      style: poppinsStyle(fontSize: 13),
-      decoration: InputDecoration(
-        hintText: l.ls_search,
-        hintStyle: poppinsStyle(fontSize: 13, color: neutralSlate),
+      style: poppinsStyle(fontSize: 13, height: 18, color: LivestockVisuals.ink),
+      decoration: livestockInputDecoration(
+        minHeight: 46,
+        radius: 14,
+        hint: hint,
+        hintSize: 13,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      ).copyWith(
         prefixIcon: const Padding(
           padding: EdgeInsets.only(left: 14, right: 9),
           child: SvgIcon('ic_search', size: 20, color: neutralSlate),
         ),
-        prefixIconConstraints: const BoxConstraints(minWidth: 43),
-        filled: true,
-        fillColor: LivestockVisuals.pale,
-        isDense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        constraints: const BoxConstraints(minHeight: 46),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+        prefixIconConstraints: const BoxConstraints(minWidth: 43, minHeight: 20),
       ),
     );
-  }
 }
 
 class LsField extends StatefulWidget {

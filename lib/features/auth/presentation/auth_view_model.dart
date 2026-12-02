@@ -47,7 +47,7 @@ class LoginUiState {
 
 class AuthViewModel extends ChangeNotifier {
   AuthViewModel(this._repository) {
-    restore();
+    restore(startup: true);
   }
 
   final AuthRepository _repository;
@@ -58,7 +58,6 @@ class AuthViewModel extends ChangeNotifier {
   LoginUiState get uiState => _state;
 
   int _action = 0;
-  bool _firstRestore = true;
   _Pending? _pending;
   int _verificationGeneration = 0;
 
@@ -80,12 +79,10 @@ class AuthViewModel extends ChangeNotifier {
     start(context.email, context.password);
   }
 
-  Future<void> restore() async {
+  Future<void> restore({bool startup = false}) async {
     if (_state.busy) return;
     final id = ++_action;
-    final initial = _firstRestore;
-    _firstRestore = false;
-    _set(_state.copyWith(busy: true, restoring: initial, clearProblem: true));
+    _set(_state.copyWith(busy: true, restoring: startup, clearProblem: true));
     try {
       await _repository.restore();
     } on AuthFailure catch (failure) {
@@ -147,6 +144,7 @@ class AuthViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _action++;
     _pending = null;
     super.dispose();
   }

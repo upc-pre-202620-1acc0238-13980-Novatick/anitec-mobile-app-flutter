@@ -118,6 +118,8 @@ class LivestockViewModel extends ChangeNotifier {
 
   int _sequence = 0;
   int _foundationSequence = 0;
+  Future<void>? _foundationRead;
+  bool _foundationQueued = false;
   int _animalSequence = 0;
   int _farmSequence = 0;
   bool _closed = false;
@@ -134,7 +136,26 @@ class LivestockViewModel extends ChangeNotifier {
     filter(_state.filter);
   }
 
-  Future<void> refreshFoundation() async {
+  Future<void> refreshFoundation({bool reloadAfterCurrent = false}) {
+    if (_closed) return Future.value();
+    final current = _foundationRead;
+    if (current != null) {
+      _foundationQueued |= reloadAfterCurrent;
+      return current;
+    }
+    return _foundationRead = Future<void>.microtask(() async {
+      try {
+        do {
+          _foundationQueued = false;
+          if (!_closed) await _readFoundation();
+        } while (_foundationQueued && !_closed);
+      } finally {
+        _foundationRead = null;
+      }
+    });
+  }
+
+  Future<void> _readFoundation() async {
     if (_closed) return;
     final ticket = ++_foundationSequence;
     _set(_state.copyWith(farms: _state.farms.copyWith(loading: true, failed: false)));
@@ -174,21 +195,32 @@ class LivestockViewModel extends ChangeNotifier {
     }
   }
 
-  Future<void> filter(InventoryFilter value, {bool debounce = false}) async {
+  Future<void> filter(InventoryFilter value, {bool debounce = false, bool reloadAfterCurrent = false}) async {
     if (_closed) return;
+    final before = _state.filter;
+    final sameQuery = before.search == value.search &&
+        before.farmId == value.farmId &&
+        before.species == value.species &&
+        before.status == value.status;
+    if (sameQuery && _state.inventory.loading && !reloadAfterCurrent) return;
+    final previous = sameQuery ? _state.inventory.value : null;
     final id = ++_sequence;
-    _set(_state.copyWith(filter: value, inventory: const ReadState(loading: true)));
+    _set(_state.copyWith(filter: value, inventory: ReadState(value: previous, loading: true)));
     if (debounce) await Future<void>.delayed(const Duration(milliseconds: 300));
+    if (_closed || id != _sequence) return;
     try {
       final inventory = await _repository.inventory(value);
       if (!_closed && id == _sequence) _set(_state.copyWith(inventory: ReadState(value: inventory)));
-    } on AuthFailure {
-      if (!_closed && id == _sequence) _set(_state.copyWith(inventory: const ReadState(failed: true)));
+    } on AuthFailure catch (failure) {
+      if (!_closed && id == _sequence) {
+        final temporary = failure.problem == AuthProblem.network || failure.status >= 500;
+        _set(_state.copyWith(inventory: ReadState(value: temporary ? previous : null, failed: true)));
+      }
     }
   }
 
   Future<void> selectFarm(String? id) async {
-    _set(_state.copyWith(selectedFarm: const ReadState(), filter: _state.filter.copyWith(farmId: id, clearFarm: id == null)));
+    _set(_state.copyWith(selectedFarm: const ReadState()));
     await filter(_state.filter.copyWith(farmId: id, clearFarm: id == null));
     if (id == null || _closed) return;
     final ticket = ++_farmSequence;
@@ -213,7 +245,7 @@ class LivestockViewModel extends ChangeNotifier {
       if (_closed) return;
       final farms = (_state.farms.value ?? const <Farm>[]).where((entry) => entry.id != farm.id).toList()..add(farm);
       _set(_state.copyWith(saving: false, createdFarm: farm, farms: ReadState(value: farms)));
-      await refreshFoundation();
+      await refreshFoundation(reloadAfterCurrent: true);
       await selectFarm(farm.id);
     } on AuthFailure catch (failure) {
       _set(_state.copyWith(
@@ -277,7 +309,7 @@ class LivestockViewModel extends ChangeNotifier {
       if (_closed) return;
       _set(_state.copyWith(registering: false, createdAnimal: animal));
       _set(_state.copyWith(filter: InventoryFilter(farmId: animal.farmId)));
-      await refreshFoundation();
+      await refreshFoundation(reloadAfterCurrent: true);
       await selectFarm(animal.farmId);
     } on AuthFailure catch (failure) {
       if (_closed) return;
@@ -353,8 +385,8 @@ class LivestockViewModel extends ChangeNotifier {
       if (_closed) return;
       _set(_state.copyWith(mutation: AnimalMutation(completed: kind)));
       await readAnimal(base.id);
-      await refreshFoundation();
-      await filter(_state.filter);
+      await refreshFoundation(reloadAfterCurrent: true);
+      await filter(_state.filter, reloadAfterCurrent: true);
     } on AuthFailure catch (failure) {
       if (_closed) return;
       final uncertain = failure.problem == AuthProblem.network ||

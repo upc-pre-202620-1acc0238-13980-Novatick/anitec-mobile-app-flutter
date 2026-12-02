@@ -740,5 +740,14 @@
   "vis_ack": "I reviewed the agenda; allow another operation",
   "vis_choose": "Choose",
   "vis_previous": "Previous dates",
-  "vis_next": "Next dates"
+  "vis_next": "Next dates",
+  "startup_title": "Getting ANITEC ready",
+  "startup_connecting": "We are connecting to our server.",
+  "startup_cold_hint": "If the server was idle, connecting may take about a minute.",
+  "startup_thanks": "Thank you for your patience.",
+  "startup_footer": "ANITEC · We care for what matters",
+  "startup_error_title": "Could not connect to ANITEC",
+  "startup_network_error": "The connection could not be completed. Check your internet connection and try again.",
+  "startup_server_error": "The server is temporarily unavailable. Try again in a moment.",
+  "care_schedule_followup": "Schedule follow-up"
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../../l10n/app_localizations.dart';
@@ -206,84 +207,130 @@ class _CivilDatePickerDialogState extends State<_CivilDatePickerDialog> {
 
 /// Port of the Compose `VisitTimePicker` overlay; returns `HH:mm`.
 Future<String?> showCivilTimePicker(BuildContext context, String value) {
-  final parts = value.split(':');
-  final hour = TextEditingController(text: parts.length == 2 ? parts[0] : '10');
-  final minute = TextEditingController(text: parts.length == 2 ? parts[1] : '00');
   return showDialog<String>(
     context: context,
     barrierColor: Colors.black.withValues(alpha: 0.44),
-    builder: (context) {
-      final l = AppLocalizations.of(context);
-      return StatefulBuilder(
-        builder: (context, setState) {
-          final h = int.tryParse(hour.text);
-          final m = int.tryParse(minute.text);
-          final valid = h != null && h >= 0 && h <= 23 && m != null && m >= 0 && m <= 59;
-          return Dialog(
-            insetPadding: const EdgeInsets.all(22),
-            backgroundColor: Colors.transparent,
-            child: Container(
-              constraints: const BoxConstraints(maxWidth: 332),
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    l.vis_time,
-                    style: poppinsStyle(fontSize: 20, height: 25, fontWeight: FontWeight.w700, color: primaryGreen),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          key: const ValueKey('vis_hour'),
-                          controller: hour,
-                          keyboardType: TextInputType.number,
-                          onChanged: (text) => setState(() => hour.text = text.replaceAll(RegExp(r'\D'), '')),
-                          decoration: InputDecoration(labelText: l.vis_hour),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: TextField(
-                          key: const ValueKey('vis_minute'),
-                          controller: minute,
-                          keyboardType: TextInputType.number,
-                          onChanged: (text) => setState(() => minute.text = text.replaceAll(RegExp(r'\D'), '')),
-                          decoration: InputDecoration(labelText: l.vis_minute),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      TextButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        child: Text(l.lk_cancel, style: poppinsStyle(fontSize: 13, color: primaryGreen)),
-                      ),
-                      const SizedBox(width: 8),
-                      TextButton(
-                        key: const ValueKey('vis_time_choose'),
-                        onPressed: valid
-                            ? () => Navigator.of(context).pop(
-                                  '${hour.text.padLeft(2, '0')}:${minute.text.padLeft(2, '0')}',
-                                )
-                            : null,
-                        child: Text(l.vis_choose, style: poppinsStyle(fontSize: 13, fontWeight: FontWeight.w600, color: primaryGreen)),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      );
-    },
+    builder: (_) => _CivilTimePickerDialog(value: value),
   );
 }
 
+class _CivilTimePickerDialog extends StatefulWidget {
+  const _CivilTimePickerDialog({required this.value});
+
+  final String value;
+
+  @override
+  State<_CivilTimePickerDialog> createState() => _CivilTimePickerDialogState();
+}
+
+class _CivilTimePickerDialogState extends State<_CivilTimePickerDialog> {
+  late final _hour = TextEditingController(text: _part(0));
+  late final _minute = TextEditingController(text: _part(1));
+  final _hourFocus = FocusNode();
+  final _minuteFocus = FocusNode();
+
+  String _part(int index) {
+    final parts = widget.value.split(':');
+    return parts.length == 2 ? parts[index] : '';
+  }
+
+  void _selectOnFocus(FocusNode focus, TextEditingController controller) {
+    if (!focus.hasFocus || controller.text.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && focus.hasFocus) {
+        controller.selection = TextSelection(
+          baseOffset: 0,
+          extentOffset: controller.text.length,
+        );
+      }
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _hourFocus.addListener(() => _selectOnFocus(_hourFocus, _hour));
+    _minuteFocus.addListener(() => _selectOnFocus(_minuteFocus, _minute));
+  }
+
+  @override
+  void dispose() {
+    _hourFocus.dispose();
+    _minuteFocus.dispose();
+    _hour.dispose();
+    _minute.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final hour = int.tryParse(_hour.text);
+    final minute = int.tryParse(_minute.text);
+    final valid = hour != null && hour >= 0 && hour <= 23 &&
+        minute != null && minute >= 0 && minute <= 59;
+    return Dialog(
+      insetPadding: const EdgeInsets.all(22),
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 332),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(l.vis_time, style: poppinsStyle(
+                fontSize: 20, height: 25, fontWeight: FontWeight.w700, color: primaryGreen,
+              )),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(child: _field('vis_hour', l.vis_hour, 'HH', _hour, _hourFocus)),
+                  const SizedBox(width: 10),
+                  Expanded(child: _field('vis_minute', l.vis_minute, 'MM', _minute, _minuteFocus)),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  TextButton(onPressed: Navigator.of(context).pop, child: Text(l.lk_cancel)),
+                  Expanded(
+                    child: LsAction(
+                      l.vis_choose,
+                      primary: true,
+                      key: const ValueKey('vis_time_choose'),
+                      onPressed: valid ? () => Navigator.of(context).pop(
+                        '${_hour.text.padLeft(2, '0')}:${_minute.text.padLeft(2, '0')}',
+                      ) : null,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _field(String key, String label, String hint,
+      TextEditingController controller, FocusNode focus) => TextField(
+    key: ValueKey(key),
+    controller: controller,
+    focusNode: focus,
+    keyboardType: TextInputType.number,
+    inputFormatters: [
+      FilteringTextInputFormatter.digitsOnly,
+      LengthLimitingTextInputFormatter(2),
+    ],
+    onChanged: (_) => setState(() {}),
+    style: poppinsStyle(fontSize: 16, color: neutralDark),
+    decoration: InputDecoration(
+      labelText: label,
+      hintText: hint,
+      hintStyle: poppinsStyle(fontSize: 16, color: neutralGrayDark),
+      border: const OutlineInputBorder(),
+    ),
+  );
+}

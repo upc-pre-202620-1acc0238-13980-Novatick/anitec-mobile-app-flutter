@@ -6,6 +6,7 @@ import '../../../core/network/authorized_requests.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../../livestock/domain/livestock_repository.dart';
 import '../../livestock/infrastructure/livestock_api.dart';
+import '../../livestock/infrastructure/livestock_repository_impl.dart';
 import '../domain/linking_repository.dart';
 import 'linking_api.dart';
 
@@ -642,6 +643,93 @@ class LinkingRepositoryImpl implements LinkingRepository {
         return item;
       });
 
+  Future<BasicCare> _writableCare(Profile me, BasicCare original, {bool needsAuthor = true}) async {
+    if (!clinicalWritesEnabled) throw AuthFailure(AuthProblem.forbidden, status: 403);
+    final latest = await care(original.id, original.animalId);
+    _checkClinicalIdentity(me);
+    if (needsAuthor && latest.veterinarianId != me.id) {
+      throw AuthFailure(AuthProblem.forbidden, status: 403);
+    }
+    return latest;
+  }
+
+  Never _clinicalInputError() =>
+      throw AuthFailure(AuthProblem.server, status: 400, code: 'VALIDATION_ERROR');
+
+  @override
+  Future<void> addTreatment(BasicCare original, CareTreatment treatment) => _mapped(() async {
+    final me = _role(Role.VETERINARIO);
+    if (!treatmentValid(treatment, clinicalDateLimit())) _clinicalInputError();
+    final latest = await _writableCare(me, original);
+    await _requests.execute(
+      (token) => _api.addTreatment(token, latest.id, {
+        'name': treatment.name?.trim(),
+        'description': treatment.description.trim(),
+        'appliedDate': treatment.date,
+      }),
+    );
+    _checkClinicalIdentity(me);
+  });
+
+  @override
+  Future<void> addVaccination(BasicCare original, CareVaccination vaccination) => _mapped(() async {
+    final me = _role(Role.VETERINARIO);
+    if (!vaccinationValid(vaccination, clinicalDateLimit())) _clinicalInputError();
+    final latest = await _writableCare(me, original);
+    await _requests.execute(
+      (token) => _api.addVaccination(token, latest.id, {
+        'name': vaccination.name.trim(),
+        'appliedDate': vaccination.date,
+        'observations': vaccination.observations?.trim(),
+      }),
+    );
+    _checkClinicalIdentity(me);
+  });
+
+  @override
+  Future<void> saveInstructions(BasicCare original, String content) => _mapped(() async {
+    final me = _role(Role.VETERINARIO);
+    if (!careItemValid(content)) _clinicalInputError();
+    final latest = await _writableCare(me, original);
+    if (latest.instructions?.content != original.instructions?.content ||
+        latest.instructions?.updatedAt != original.instructions?.updatedAt) {
+      throw AuthFailure(AuthProblem.server, status: 409, code: 'ATTENTION_VERSION_CONFLICT');
+    }
+    final editing = latest.instructions != null;
+    final submitted = content.trim();
+    final dto = _map(await _requests.execute(
+      (token) => _api.saveInstructions(token, latest.id, submitted, editing: editing),
+      expected: editing ? 200 : 201,
+    ));
+    _checkClinicalIdentity(me);
+    if (dto['content'] != submitted) _invalid();
+  });
+
+  @override
+  Future<void> scheduleFollowUp(BasicCare original, int scheduledAt, String reason) => _mapped(() async {
+    final me = _role(Role.VETERINARIO);
+    if (scheduledAt <= DateTime.now().millisecondsSinceEpoch ||
+        reason.trim().isEmpty || reason.trim().length > 255) {
+      _clinicalInputError();
+    }
+    final latest = await _writableCare(me, original, needsAuthor: false);
+    final dto = _map(await _requests.execute(
+      (token) => _api.scheduleFollowUp(token, {
+        'attentionId': latest.id,
+        'scheduledAt': Instants.wire(scheduledAt),
+        'reason': reason.trim(),
+      }),
+      expected: 201,
+    ));
+    _checkClinicalIdentity(me);
+    _id(dto['id']);
+    if (_id(dto['animalId']) != latest.animalId ||
+        dto['type'] != 'CONTROL' ||
+        dto['status'] != 'PROGRAMADA' ||
+        _visitInstant(dto['scheduledAt']) != scheduledAt) {
+      _invalid();
+    }
+  });
   @override
   Future<RecentCarePage> recentCare(int page, int size) => _mapped(() async {
         final me = _role(Role.GANADERO);
@@ -791,7 +879,7 @@ class LinkingRepositoryImpl implements LinkingRepository {
           farmName: _text(dto['farmName']),
           version: _count(dto['version']),
           photoUrl: dto['photoUrl'] as String?,
-          recentCare: null,
+          recentCare: LivestockRepositoryImpl.decodeRecentCare(dto['recentAttentions']),
           attentionsCount: dto['attentionsCount'] == null ? null : _count(dto['attentionsCount']),
         );
       });

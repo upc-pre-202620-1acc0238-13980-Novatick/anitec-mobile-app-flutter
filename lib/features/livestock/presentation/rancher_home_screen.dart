@@ -33,13 +33,14 @@ class RancherHomeScreen extends StatelessWidget {
               clipper: const RancherHeaderClipper(),
               child: Container(
                 width: double.infinity,
-                constraints: const BoxConstraints(minHeight: 180),
+                constraints: const BoxConstraints(minHeight: 234),
+                alignment: Alignment.topCenter,
                 color: primaryGreenAccent,
                 padding: EdgeInsets.only(
                   left: 20,
                   right: 20,
                   top: 32 + MediaQuery.paddingOf(context).top,
-                  bottom: 16,
+                  bottom: 34,
                 ),
                 child: Row(
                   children: [
@@ -78,6 +79,7 @@ class RancherHomeScreen extends StatelessWidget {
                         ],
                       ),
                     ),
+                    const SizedBox(width: 12),
                     Container(
                       width: 49,
                       height: 49,
@@ -389,11 +391,12 @@ class _LivestockInventoryScreenState extends State<LivestockInventoryScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(height: 30, color: primaryGreenAccent),
+            const CattleHeaderBand(),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 10,
                 children: [
                   Row(
                     children: [
@@ -449,11 +452,9 @@ class _LivestockInventoryScreenState extends State<LivestockInventoryScreen> {
                       stale: state.capacity.stale,
                       onRetry: widget.vm.refreshFoundation,
                     ),
-                  const SizedBox(height: 10),
                   LsSearch(value: state.filter.search, onChanged: (value) {
                     widget.vm.filter(state.filter.copyWith(search: value), debounce: true);
                   }),
-                  const SizedBox(height: 10),
                   LsAction(
                     l.ls_register_animal,
                     expand: true,
@@ -461,7 +462,6 @@ class _LivestockInventoryScreenState extends State<LivestockInventoryScreen> {
                     icon: 'ls_plus_official',
                     onPressed: widget.onRegister,
                   ),
-                  const SizedBox(height: 6),
                   Row(
                     children: [
                       Expanded(
@@ -476,6 +476,7 @@ class _LivestockInventoryScreenState extends State<LivestockInventoryScreen> {
                           onSelected: widget.vm.selectFarm,
                         ),
                       ),
+                      const SizedBox(width: 6),
                       TextButton(
                         key: const ValueKey('my_farms'),
                         onPressed: () => _showFarmsDialog(context),
@@ -502,7 +503,6 @@ class _LivestockInventoryScreenState extends State<LivestockInventoryScreen> {
                       size: 11,
                       color: LivestockVisuals.secondary,
                     ),
-                  const SizedBox(height: 8),
                   SingleChildScrollView(
                     key: const ValueKey('species_filters'),
                     scrollDirection: Axis.horizontal,
@@ -525,7 +525,6 @@ class _LivestockInventoryScreenState extends State<LivestockInventoryScreen> {
                     ),
                   ),
                   if (state.species.value?.isEmpty == true) LsNotice(l.ls_no_species),
-                  const SizedBox(height: 8),
                   Row(
                     children: [
                       Expanded(
@@ -567,7 +566,6 @@ class _LivestockInventoryScreenState extends State<LivestockInventoryScreen> {
                               animal.species,
                           onTap: () => widget.onAnimal(animal.id),
                         ),
-                        const SizedBox(height: 8),
                       ],
                   ],
                 ],
@@ -596,7 +594,7 @@ class _LivestockInventoryScreenState extends State<LivestockInventoryScreen> {
               key: ValueKey('farm_${farm.id}'),
               onTap: () {
                 widget.vm.selectFarm(farm.id);
-                Navigator.of(context).pop();
+                Navigator.of(context, rootNavigator: true).pop();
               },
               child: Container(
                 padding: const EdgeInsets.all(12),
@@ -631,7 +629,7 @@ class _LivestockInventoryScreenState extends State<LivestockInventoryScreen> {
         ],
       ),
       actions: [
-        LsAction(l.ls_close, onPressed: () => Navigator.of(context).pop()),
+        LsAction(l.ls_close, onPressed: () => Navigator.of(context, rootNavigator: true).pop()),
         LsAction(l.ls_add_farm, primary: true, onPressed: () => _createFarm(context)),
       ],
     );
@@ -649,24 +647,32 @@ class _LivestockInventoryScreenState extends State<LivestockInventoryScreen> {
           TextField(
             key: const ValueKey('farm_name'),
             controller: name,
-            decoration: InputDecoration(labelText: l.ls_name, helperText: l.ls_name_help),
+            decoration: livestockInputDecoration(
+              minHeight: 56,
+              radius: 13,
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+            ).copyWith(labelText: l.ls_name, helperText: l.ls_name_help),
           ),
           const SizedBox(height: 12),
           TextField(
             key: const ValueKey('farm_location'),
             controller: location,
-            decoration: InputDecoration(labelText: l.ls_location, helperText: l.ls_location_help),
+            decoration: livestockInputDecoration(
+              minHeight: 56,
+              radius: 13,
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+            ).copyWith(labelText: l.ls_location, helperText: l.ls_location_help),
           ),
         ],
       ),
       actions: [
-        LsAction(l.ls_cancel, onPressed: () => Navigator.of(context).pop()),
+        LsAction(l.ls_cancel, onPressed: () => Navigator.of(context, rootNavigator: true).pop()),
         LsAction(
           l.ls_save,
           primary: true,
           onPressed: () async {
             await widget.vm.createFarm(name.text, location.text);
-            if (context.mounted) Navigator.of(context).pop();
+            if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
           },
         ),
       ],
@@ -694,7 +700,7 @@ class _LivestockInventoryScreenState extends State<LivestockInventoryScreen> {
   }
 }
 
-class _Choice extends StatelessWidget {
+class _Choice extends StatefulWidget {
   const _Choice({
     required this.label,
     required this.tag,
@@ -708,13 +714,54 @@ class _Choice extends StatelessWidget {
   final ValueChanged<String?> onSelected;
 
   @override
-  Widget build(BuildContext context) => PopupMenuButton<String?>(
-        key: ValueKey(tag),
-        onSelected: onSelected,
-        itemBuilder: (context) => [
-          for (final choice in choices)
-            PopupMenuItem<String?>(value: choice.$2, child: LsText(choice.$1, size: 12)),
-        ],
+  State<_Choice> createState() => _ChoiceState();
+}
+
+class _ChoiceState extends State<_Choice> {
+  final _menu = MenuController();
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onInactive: () {
+      if (_menu.isOpen) _menu.close();
+    });
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: MenuAnchor(
+      controller: _menu,
+      style: const MenuStyle(
+        minimumSize: WidgetStatePropertyAll(Size(112, 0)),
+        maximumSize: WidgetStatePropertyAll(Size(280, double.infinity)),
+        padding: WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 8)),
+        elevation: WidgetStatePropertyAll(3),
+        shape: WidgetStatePropertyAll(RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(4)),
+        )),
+        backgroundColor: WidgetStatePropertyAll(Colors.white),
+        surfaceTintColor: WidgetStatePropertyAll(Colors.transparent),
+      ),
+      menuChildren: [
+        for (final choice in widget.choices)
+          MenuItemButton(
+            onPressed: () => widget.onSelected(choice.$2),
+            child: LsText(choice.$1, size: 12),
+          ),
+      ],
+      builder: (context, controller, _) => InkWell(
+        key: ValueKey(widget.tag),
+        onTap: () => controller.isOpen ? controller.close() : controller.open(),
+        borderRadius: BorderRadius.circular(14),
         child: Container(
           constraints: const BoxConstraints(minHeight: 44),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -724,10 +771,11 @@ class _Choice extends StatelessWidget {
             border: Border.all(color: LivestockVisuals.border),
           ),
           child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Expanded(
+              Flexible(
                 child: Text(
-                  label,
+                  widget.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: poppinsStyle(fontSize: 12, fontWeight: FontWeight.w600, color: primaryGreen),
@@ -738,7 +786,9 @@ class _Choice extends StatelessWidget {
             ],
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _SpeciesChip extends StatelessWidget {
@@ -812,6 +862,7 @@ class _AnimalRow extends StatelessWidget {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 3,
                 children: [
                   Text(
                     animal.name?.trim().isNotEmpty == true ? animal.name! : animal.code,
@@ -833,7 +884,7 @@ class _AnimalRow extends StatelessWidget {
               decoration: BoxDecoration(color: colors.background, borderRadius: BorderRadius.circular(10)),
               child: LsText(statusBadge(l, animal.status), size: 10, bold: true, color: colors.foreground),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 10),
             const SvgIcon('ls_chevron_official', width: 8.25, height: 14.5),
           ],
         ),
