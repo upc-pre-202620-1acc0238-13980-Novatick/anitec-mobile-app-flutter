@@ -208,6 +208,7 @@ class ReadOnlyObservationList extends StatelessWidget {
     final l = AppLocalizations.of(context);
     return AnimalPage(
       title: l.obs_title,
+      pinnedHeader: true,
       onBack: onBack,
       centered: true,
       children: [_ObservationContent(value: value, onRetry: onRetry)],
@@ -236,6 +237,7 @@ class ObservationListScreen extends StatelessWidget {
     final l = AppLocalizations.of(context);
     return AnimalPage(
       title: l.obs_title,
+      pinnedHeader: true,
       onBack: onBack,
       centered: true,
       children: [
@@ -280,8 +282,11 @@ class _ObservationFormState extends State<ObservationForm> {
     final animal = widget.animal;
     if (animal != null && widget.state.confirmedFor == animal.id && _confirmed != animal.id) {
       _confirmed = animal.id;
-      widget.vm.begin();
-      widget.onConfirmed();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        widget.vm.begin();
+        widget.onConfirmed();
+      });
     }
   }
 
@@ -292,6 +297,7 @@ class _ObservationFormState extends State<ObservationForm> {
     if (animal == null) {
       return AnimalPage(
         title: l.obs_add,
+        pinnedHeader: true,
         onBack: widget.onBack,
         centered: true,
         children: [LsNotice(l.animal_missing, error: true)],
@@ -300,6 +306,7 @@ class _ObservationFormState extends State<ObservationForm> {
     final error = widget.state.errors[animal.id];
     return AnimalPage(
       title: l.obs_add,
+      pinnedHeader: true,
       onBack: widget.onBack,
       busy: widget.state.busy,
       centered: true,

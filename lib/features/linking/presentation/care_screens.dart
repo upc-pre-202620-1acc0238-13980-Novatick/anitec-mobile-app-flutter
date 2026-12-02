@@ -52,8 +52,9 @@ class _CareHistoryScreenState extends State<CareHistoryScreen> {
     final history = vm.state.history;
     return AnimalPage(
       title: l.care_history,
+      pinnedHeader: true,
+      titleSize: 19,
       onBack: widget.onBack,
-      subtitle: l.care_latest,
       children: [
         if (history.loading) LsLoading(l.lk_loading),
         if (history.error != null) LsNotice(careFailureText(l, history.error!), error: true),
@@ -423,6 +424,7 @@ class _CareFormScreenState extends State<CareFormScreen> {
     }
     return AnimalPage(
       title: form.editingCare ? l.cl_edit_attention : l.lk_record_care,
+      pinnedHeader: true,
       onBack: () {
         if (vm.closeForm()) widget.onBack();
       },
@@ -785,6 +787,7 @@ class _RecentCareScreenState extends State<RecentCareScreen> {
     final state = vm.state;
     return AnimalPage(
       title: l.ls_recent_indications,
+      pinnedHeader: true,
       onBack: widget.onBack,
       children: [
         if (state.error != null) LsNotice(careFailureText(l, state.error!), error: true),

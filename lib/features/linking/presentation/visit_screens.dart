@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../ui/components/shapes.dart';
 import '../../../ui/components/svg_icon.dart';
 import '../../../ui/theme/colors.dart';
 import '../../../ui/theme/typography.dart';
@@ -51,22 +52,27 @@ class _VisitsAgendaScreenState extends State<VisitsAgendaScreen> {
     final vm = context.watch<VisitsViewModel>();
     final state = vm.state;
     final day = state.day ?? VisitDay.current();
-    final top = MediaQuery.paddingOf(context).top;
     return ColoredBox(
       color: Colors.white,
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(height: 30 + top, color: primaryGreenAccent),
+            const CattleHeaderBand(),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
                 children: [
-                  LsText(l.vis_agenda, size: 24, bold: true, color: primaryGreen),
-                  LsText(l.vis_agenda_sub, size: 13, color: neutralSlate),
-                  const SizedBox(height: 6),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 3,
+                    children: [
+                      LsText(l.vis_agenda, size: 24, bold: true, color: primaryGreen),
+                      LsText(l.vis_agenda_sub, size: 13, color: neutralSlate),
+                    ],
+                  ),
                   Row(
                     children: [
                       IconButton(
@@ -135,7 +141,6 @@ class _VisitsAgendaScreenState extends State<VisitsAgendaScreen> {
                       ],
                     ],
                   ),
-                  const SizedBox(height: 12),
                   LsAction(
                     l.lk_schedule,
                     expand: true,
@@ -144,18 +149,16 @@ class _VisitsAgendaScreenState extends State<VisitsAgendaScreen> {
                     actionKey: const ValueKey('vis_schedule'),
                     onPressed: widget.onSchedule,
                   ),
-                  const SizedBox(height: 12),
                   LsText(visitDate(context, day.start, 'EEEE, d MMMM'), bold: true),
-                  const SizedBox(height: 8),
                   if (state.agenda.loading) LsLoading(l.lk_loading),
                   if (state.agenda.error != null) ...[
                     VisitReadError(state.agenda.error!),
                     LsAction(l.lk_reload, onPressed: vm.load),
                   ],
                   if (state.agenda.value case final items?)
-                    if (items.isEmpty)
+                    if (items.isEmpty && !state.agenda.loading && state.agenda.error == null)
                       const VeterinaryAgendaPlaceholder(today: true, available: true)
-                    else
+                    else if (items.isNotEmpty)
                       VisitRows(items: items, select: widget.onVisit),
                 ],
               ),
@@ -211,6 +214,7 @@ class _VisitDetailScreenState extends State<VisitDetailScreen> {
         final item = state.detail?.id == widget.id ? state.detail : null;
         return AnimalPage(
           title: l.vis_detail,
+          titleSize: 20,
           onBack: widget.onBack,
           subtitle: item?.reason,
           children: [
@@ -288,6 +292,8 @@ class _VisitScheduleScreenState extends State<VisitScheduleScreen> {
     }
     return AnimalPage(
       title: l.lk_schedule,
+      pinnedHeader: true,
+      titleSize: 20,
       onBack: () {
         if (vm.dismiss()) widget.onBack();
       },

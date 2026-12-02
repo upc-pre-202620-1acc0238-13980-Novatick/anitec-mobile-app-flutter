@@ -391,11 +391,12 @@ class _LivestockInventoryScreenState extends State<LivestockInventoryScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(height: 30, color: primaryGreenAccent),
+            const CattleHeaderBand(),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 10,
                 children: [
                   Row(
                     children: [
@@ -451,11 +452,9 @@ class _LivestockInventoryScreenState extends State<LivestockInventoryScreen> {
                       stale: state.capacity.stale,
                       onRetry: widget.vm.refreshFoundation,
                     ),
-                  const SizedBox(height: 10),
                   LsSearch(value: state.filter.search, onChanged: (value) {
                     widget.vm.filter(state.filter.copyWith(search: value), debounce: true);
                   }),
-                  const SizedBox(height: 10),
                   LsAction(
                     l.ls_register_animal,
                     expand: true,
@@ -463,7 +462,6 @@ class _LivestockInventoryScreenState extends State<LivestockInventoryScreen> {
                     icon: 'ls_plus_official',
                     onPressed: widget.onRegister,
                   ),
-                  const SizedBox(height: 6),
                   Row(
                     children: [
                       Expanded(
@@ -478,6 +476,7 @@ class _LivestockInventoryScreenState extends State<LivestockInventoryScreen> {
                           onSelected: widget.vm.selectFarm,
                         ),
                       ),
+                      const SizedBox(width: 6),
                       TextButton(
                         key: const ValueKey('my_farms'),
                         onPressed: () => _showFarmsDialog(context),
@@ -504,7 +503,6 @@ class _LivestockInventoryScreenState extends State<LivestockInventoryScreen> {
                       size: 11,
                       color: LivestockVisuals.secondary,
                     ),
-                  const SizedBox(height: 8),
                   SingleChildScrollView(
                     key: const ValueKey('species_filters'),
                     scrollDirection: Axis.horizontal,
@@ -527,7 +525,6 @@ class _LivestockInventoryScreenState extends State<LivestockInventoryScreen> {
                     ),
                   ),
                   if (state.species.value?.isEmpty == true) LsNotice(l.ls_no_species),
-                  const SizedBox(height: 8),
                   Row(
                     children: [
                       Expanded(
@@ -569,7 +566,6 @@ class _LivestockInventoryScreenState extends State<LivestockInventoryScreen> {
                               animal.species,
                           onTap: () => widget.onAnimal(animal.id),
                         ),
-                        const SizedBox(height: 8),
                       ],
                   ],
                 ],
@@ -732,49 +728,61 @@ class _ChoiceState extends State<_Choice> {
   }
 
   @override
-  Widget build(BuildContext context) => MenuAnchor(
-    controller: _menu,
-    style: const MenuStyle(
-      backgroundColor: WidgetStatePropertyAll(Colors.white),
-      surfaceTintColor: WidgetStatePropertyAll(Colors.transparent),
-    ),
-    menuChildren: [
-      for (final choice in widget.choices)
-        MenuItemButton(
-          onPressed: () => widget.onSelected(choice.$2),
-          child: LsText(choice.$1, size: 12),
-        ),
-    ],
-    builder: (context, controller, _) => InkWell(
-      key: ValueKey(widget.tag),
-      onTap: () => controller.isOpen ? controller.close() : controller.open(),
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 44),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: LivestockVisuals.pale,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: LivestockVisuals.border),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                widget.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: poppinsStyle(fontSize: 12, fontWeight: FontWeight.w600, color: primaryGreen),
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: MenuAnchor(
+      controller: _menu,
+      style: const MenuStyle(
+        minimumSize: WidgetStatePropertyAll(Size(112, 0)),
+        maximumSize: WidgetStatePropertyAll(Size(280, double.infinity)),
+        padding: WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 8)),
+        elevation: WidgetStatePropertyAll(3),
+        shape: WidgetStatePropertyAll(RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(4)),
+        )),
+        backgroundColor: WidgetStatePropertyAll(Colors.white),
+        surfaceTintColor: WidgetStatePropertyAll(Colors.transparent),
+      ),
+      menuChildren: [
+        for (final choice in widget.choices)
+          MenuItemButton(
+            onPressed: () => widget.onSelected(choice.$2),
+            child: LsText(choice.$1, size: 12),
+          ),
+      ],
+      builder: (context, controller, _) => InkWell(
+        key: ValueKey(widget.tag),
+        onTap: () => controller.isOpen ? controller.close() : controller.open(),
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: LivestockVisuals.pale,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: LivestockVisuals.border),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  widget.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: poppinsStyle(fontSize: 12, fontWeight: FontWeight.w600, color: primaryGreen),
+                ),
               ),
-            ),
-            const SizedBox(width: 6),
-            const RotatedBox(quarterTurns: 1, child: SvgIcon('ls_chevron_official', width: 8.25, height: 14.5)),
-          ],
+              const SizedBox(width: 6),
+              const RotatedBox(quarterTurns: 1, child: SvgIcon('ls_chevron_official', width: 8.25, height: 14.5)),
+            ],
+          ),
         ),
       ),
     ),
   );
 }
+
 class _SpeciesChip extends StatelessWidget {
   const _SpeciesChip({
     required this.label,
@@ -846,6 +854,7 @@ class _AnimalRow extends StatelessWidget {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 3,
                 children: [
                   Text(
                     animal.name?.trim().isNotEmpty == true ? animal.name! : animal.code,
@@ -867,7 +876,7 @@ class _AnimalRow extends StatelessWidget {
               decoration: BoxDecoration(color: colors.background, borderRadius: BorderRadius.circular(10)),
               child: LsText(statusBadge(l, animal.status), size: 10, bold: true, color: colors.foreground),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 10),
             const SvgIcon('ls_chevron_official', width: 8.25, height: 14.5),
           ],
         ),

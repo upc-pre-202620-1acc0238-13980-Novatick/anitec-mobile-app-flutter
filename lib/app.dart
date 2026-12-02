@@ -985,23 +985,45 @@ class _RancherAnimalDetailState extends State<_RancherAnimalDetail> {
   }
 }
 
-class _RancherObservations extends StatelessWidget {
+class _RancherObservations extends StatefulWidget {
   const _RancherObservations({required this.id});
 
   final String id;
 
   @override
+  State<_RancherObservations> createState() => _RancherObservationsState();
+}
+
+class _RancherObservationsState extends State<_RancherObservations> {
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant _RancherObservations oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.id != oldWidget.id) _load();
+  }
+
+  void _load() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<AnimalObservationViewModel>().load(widget.id);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final vm = context.read<LivestockViewModel>().observations;
-    WidgetsBinding.instance.addPostFrameCallback((_) => vm.load(id));
+    final vm = context.watch<AnimalObservationViewModel>();
     return ObservationListScreen(
-      id: id,
-      state: context.watch<AnimalObservationViewModel>().uiState,
+      id: widget.id,
+      state: vm.uiState,
       vm: vm,
       onBack: context.pop,
       onAdd: () {
         vm.begin();
-        context.push('/rancher/animal/$id/observation/new');
+        context.push('/rancher/animal/${widget.id}/observation/new');
       },
     );
   }

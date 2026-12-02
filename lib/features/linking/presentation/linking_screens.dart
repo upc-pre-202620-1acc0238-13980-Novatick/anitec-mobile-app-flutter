@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../ui/components/shapes.dart';
 import '../../../ui/components/svg_icon.dart';
 import '../../../ui/theme/colors.dart';
 import '../../../ui/theme/typography.dart';
@@ -99,7 +100,7 @@ class LinkPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(height: 30, color: primaryGreenAccent),
+            const CattleHeaderBand(),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               child: Column(
@@ -179,7 +180,7 @@ class LinkCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(15),
               border: Border.all(color: LivestockVisuals.border),
             ),
-            child: Row(children: [child]),
+            child: child,
           ),
         ),
       );
@@ -252,6 +253,7 @@ class _InviteVetScreenState extends State<InviteVetScreen> {
     final locked = state.busy || state.uncertain || state.sent != null;
     return AnimalPage(
       title: l.lk_invite,
+      pinnedHeader: true,
       onBack: widget.onBack,
       busy: state.busy,
       subtitle: l.lk_invite_sub,

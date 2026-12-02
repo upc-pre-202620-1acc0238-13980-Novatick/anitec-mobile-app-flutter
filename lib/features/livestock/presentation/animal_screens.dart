@@ -21,6 +21,7 @@ class AnimalPage extends StatelessWidget {
     this.centered = false,
     this.actions,
     this.pinnedHeader = false,
+    this.titleSize = 21,
     this.children,
     this.child,
   });
@@ -32,76 +33,84 @@ class AnimalPage extends StatelessWidget {
   final bool centered;
   final Widget? actions;
   final bool pinnedHeader;
+  final double titleSize;
   final List<Widget>? children;
   final Widget? child;
 
   @override
   Widget build(BuildContext context) {
-    final heading = Row(
-      key: const ValueKey('animal_header'),
-      children: [
-        IconButton(
-          onPressed: busy ? null : onBack,
-          icon: Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(color: LivestockVisuals.mint, borderRadius: BorderRadius.circular(11)),
-            alignment: Alignment.center,
-            child: const SvgIcon('ic_arrow_left', size: 20),
+    final heading = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 62),
+      child: Row(
+        key: const ValueKey('animal_header'),
+        children: [
+          IconButton(
+            onPressed: busy ? null : onBack,
+            icon: Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(color: LivestockVisuals.mint, borderRadius: BorderRadius.circular(11)),
+              alignment: Alignment.center,
+              child: const SvgIcon('ic_arrow_left', size: 20),
+            ),
           ),
-        ),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                key: const ValueKey('animal_header_title'),
-                textAlign: centered ? TextAlign.center : TextAlign.start,
-                style: poppinsStyle(fontSize: 21, height: 26, fontWeight: FontWeight.w700, color: primaryGreen),
-              ),
-              if (subtitle != null)
+          Expanded(
+            child: Column(
+              crossAxisAlignment: centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+              children: [
                 Text(
-                  subtitle!,
+                  title,
+                  key: const ValueKey('animal_header_title'),
                   textAlign: centered ? TextAlign.center : TextAlign.start,
-                  style: poppinsStyle(fontSize: 12, height: 18, color: LivestockVisuals.secondary),
+                  style: poppinsStyle(fontSize: titleSize, height: titleSize + 5.25, fontWeight: FontWeight.w700, color: primaryGreen),
                 ),
-            ],
+                if (subtitle != null)
+                  Text(
+                    subtitle!,
+                    textAlign: centered ? TextAlign.center : TextAlign.start,
+                    style: poppinsStyle(fontSize: 12, height: 18, color: LivestockVisuals.secondary),
+                  ),
+              ],
+            ),
           ),
-        ),
-        if (actions != null) actions! else if (centered) const SizedBox(width: 48),
-      ],
+          if (actions != null) actions! else if (centered) const SizedBox(width: 48),
+        ],
+      ),
     );
-    final items = <Widget>[
-      heading,
-      const SizedBox(height: 8),
-      ...?children,
-      ?child,
-    ];
-    final body = Column(
+    const padding = EdgeInsets.symmetric(horizontal: 28, vertical: 8);
+    final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 13,
       children: [
-        Container(
-          height: 30,
-          decoration: const BoxDecoration(color: primaryGreenAccent),
-          child: const HeaderShape(clipper: CattleHeaderClipper(), child: ColoredBox(color: primaryGreenAccent)),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: items,
-          ),
-        ),
+        if (!pinnedHeader) heading,
+        ...?children,
+        ?child,
       ],
     );
     return ColoredBox(
       color: Colors.white,
       child: SafeArea(
-        bottom: false,
-        child: SingleChildScrollView(
-          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-          child: body,
+        top: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (pinnedHeader) ...[
+              const CattleHeaderBand(),
+              Padding(padding: padding, child: heading),
+            ],
+            Expanded(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (!pinnedHeader) const CattleHeaderBand(),
+                    Padding(padding: padding, child: content),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -376,9 +385,14 @@ class _AnimalRegistrationScreenState extends State<AnimalRegistrationScreen> {
     final created = widget.state.createdAnimal;
     if (created != null && created.id != _createdHandled) {
       _createdHandled = created.id;
-      widget.vm.consumeAnimal();
-      widget.onCreated(created.id);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onCreated(created.id);
+      });
     }
+  }
+
+  void _changeInput(VoidCallback update) {
+    setState(update);
     widget.vm.clearCorrectedAnimalInputError(_input);
   }
 
@@ -425,7 +439,6 @@ class _AnimalRegistrationScreenState extends State<AnimalRegistrationScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 13),
         if (state.farms.loading || state.species.loading || state.capacity.loading)
           LsLoading(l.ls_loading),
         if (state.farms.failed || state.species.failed || state.capacity.failed) ...[
@@ -438,7 +451,7 @@ class _AnimalRegistrationScreenState extends State<AnimalRegistrationScreen> {
           choices: [for (final farm in state.farms.value ?? const []) (farm.id, farm.name)],
           enabled: !state.registering,
           tag: 'animal_farm',
-          onSelect: (value) => setState(() => _farm = value),
+          onSelect: (value) => _changeInput(() => _farm = value),
         ),
         if (state.farms.value?.isEmpty == true) LsText(l.ls_no_farms, size: 11),
         Align(
@@ -452,7 +465,7 @@ class _AnimalRegistrationScreenState extends State<AnimalRegistrationScreen> {
           LsText(l.animal_invalid, size: 11, color: LivestockVisuals.error),
         AnimalField(
           value: _code,
-          onChanged: (v) => setState(() => _code = v),
+          onChanged: (v) => _changeInput(() => _code = v),
           label: l.animal_code,
           help: l.animal_auto,
           tag: 'animal_code',
@@ -468,7 +481,7 @@ class _AnimalRegistrationScreenState extends State<AnimalRegistrationScreen> {
                 choices: [for (final species in state.species.value ?? const []) (species.id, species.name)],
                 enabled: !state.registering,
                 tag: 'animal_species',
-                onSelect: (value) => setState(() => _species = value),
+                onSelect: (value) => _changeInput(() => _species = value),
               ),
             ),
             const SizedBox(width: 10),
@@ -479,7 +492,7 @@ class _AnimalRegistrationScreenState extends State<AnimalRegistrationScreen> {
                 choices: sexes,
                 enabled: !state.registering,
                 tag: 'animal_sex',
-                onSelect: (value) => setState(() => _sex = AnimalSex.values.firstWhere((entry) => entry.name == value)),
+                onSelect: (value) => _changeInput(() => _sex = AnimalSex.values.firstWhere((entry) => entry.name == value)),
               ),
             ),
           ],
@@ -488,7 +501,7 @@ class _AnimalRegistrationScreenState extends State<AnimalRegistrationScreen> {
           LsText(l.animal_invalid, size: 11, color: LivestockVisuals.error),
         AnimalField(
           value: _name,
-          onChanged: (v) => setState(() => _name = v),
+          onChanged: (v) => _changeInput(() => _name = v),
           label: l.animal_name,
           help: '',
           tag: 'animal_name',
@@ -497,7 +510,7 @@ class _AnimalRegistrationScreenState extends State<AnimalRegistrationScreen> {
         ),
         AnimalField(
           value: _breed,
-          onChanged: (v) => setState(() => _breed = v),
+          onChanged: (v) => _changeInput(() => _breed = v),
           label: l.animal_breed,
           help: '',
           tag: 'animal_breed',
@@ -506,7 +519,7 @@ class _AnimalRegistrationScreenState extends State<AnimalRegistrationScreen> {
         ),
         AnimalBirthField(
           value: _birth,
-          onChanged: (v) => setState(() => _birth = v),
+          onChanged: (v) => _changeInput(() => _birth = v),
           error: errors.contains('birthDate') ? l.animal_invalid : null,
           enabled: !state.registering,
         ),
@@ -832,7 +845,9 @@ class _AnimalEditScreenState extends State<AnimalEditScreen> {
     super.didUpdateWidget(oldWidget);
     if (widget.state.mutation.completed == 'EDIT' && !_saved) {
       _saved = true;
-      widget.onSaved();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onSaved();
+      });
     }
   }
 
