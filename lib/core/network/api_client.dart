@@ -11,7 +11,7 @@ class ApiClient {
                 baseUrl: AppConfig.apiBaseUrl,
                 connectTimeout: AppConfig.connectTimeout,
                 receiveTimeout: AppConfig.readTimeout,
-                sendTimeout: AppConfig.callTimeout,
+                sendTimeout: AppConfig.sendTimeout,
                 followRedirects: false,
                 validateStatus: (_) => true,
                 headers: const {'Accept': 'application/json'},
