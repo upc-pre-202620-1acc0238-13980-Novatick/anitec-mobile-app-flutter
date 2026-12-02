@@ -173,9 +173,8 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 48),
                     child: OutlinedButton(
                       onPressed: widget.onLogin,
                       style: OutlinedButton.styleFrom(
@@ -192,9 +191,8 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 48),
                     child: FilledButton(
                       onPressed: widget.onChangeEmailClick,
                       style: FilledButton.styleFrom(
@@ -207,10 +205,12 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                         children: [
                           const SvgIcon('link_mail_official', size: 17),
                           const SizedBox(width: 8),
-                          Text(
-                            l.reg_change,
-                            textAlign: TextAlign.center,
-                            style: poppinsStyle(color: primaryGreen),
+                          Flexible(
+                            child: Text(
+                              l.reg_change,
+                              textAlign: TextAlign.center,
+                              style: poppinsStyle(color: primaryGreen),
+                            ),
                           ),
                         ],
                       ),
@@ -290,85 +290,113 @@ class _OtpField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final digitHeight = MediaQuery.textScalerOf(context).scale(24);
+    final cellHeight = (digitHeight + 24).clamp(64.0, double.infinity);
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 360),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final gap = (constraints.maxWidth / 48).clamp(4.0, 8.0);
-          final cellWidth = constraints.maxWidth / 6;
-          final cellHeight = 64.0;
-          return SizedBox(
-            height: cellHeight,
-            child: Stack(
-              children: [
-                Row(
-                  children: List.generate(6, (index) {
-                    final active = focusNode.hasFocus && controller.text.length == index;
-                    final color = isError
-                        ? Theme.of(context).colorScheme.error
-                        : (active || controller.text.length == 6)
-                            ? primaryGreen
-                            : neutralGrayDark;
-                    return Expanded(
-                      child: Container(
-                        key: ValueKey('otp_cell_$index'),
-                        height: cellHeight,
-                        margin: EdgeInsets.symmetric(horizontal: gap / 2),
-                        decoration: BoxDecoration(
-                          color: active ? primaryGreenAccent.withValues(alpha: 0.05) : Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: color,
-                            width: active || isError ? 1.5 : 1,
+      child: ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) => LayoutBuilder(
+          builder: (context, constraints) {
+            final gap = (constraints.maxWidth / 48).clamp(4.0, 8.0);
+            final text = controller.text;
+            final selection = controller.selection;
+            final insertion = selection.extentOffset.clamp(0, text.length);
+            final activeIndex = insertion.clamp(0, 5);
+            return SizedBox(
+              height: cellHeight,
+              child: Stack(
+                children: [
+                  ExcludeSemantics(
+                    child: Row(
+                      children: List.generate(6, (index) {
+                        final focused = enabled && focusNode.hasFocus && index == activeIndex;
+                        final digit = index < text.length ? text[index] : '';
+                        final selected = selection.isValid &&
+                            index >= selection.start && index < selection.end;
+                        return Expanded(
+                          child: Container(
+                            key: ValueKey('otp_cell_$index'),
+                            height: cellHeight,
+                            margin: EdgeInsets.symmetric(horizontal: gap / 2),
+                            decoration: BoxDecoration(
+                              color: focused || selected
+                                  ? primaryGreenAccent.withValues(alpha: selected ? 0.18 : 0.05)
+                                  : Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: isError
+                                    ? Theme.of(context).colorScheme.error
+                                    : focused || text.length == 6 ? primaryGreen : neutralGrayDark,
+                                width: focused || isError ? 1.5 : 1,
+                              ),
+                            ),
+                            alignment: Alignment.center,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                Text(
+                                  digit,
+                                  key: ValueKey('otp_digit_$index'),
+                                  style: poppinsStyle(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w500,
+                                    color: neutralDark,
+                                  ),
+                                ),
+                                if (focused && selection.isCollapsed)
+                                  Transform.translate(
+                                    offset: Offset(digit.isEmpty ? 0 : (insertion == 6 ? digitHeight / 3 : -digitHeight / 3), 0),
+                                    child: SizedBox(
+                                      key: const ValueKey('otp_cursor'),
+                                      width: 2,
+                                      height: digitHeight,
+                                      child: const ColoredBox(color: primaryGreen),
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          index < controller.text.length ? controller.text[index] : '',
-                          style: poppinsStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w500,
-                            color: neutralDark,
-                            letterSpacing: cellWidth * 0.5,
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
-                ),
-                Positioned.fill(
-                  child: TextField(
-                    key: const ValueKey('verification_otp'),
-                    controller: controller,
-                    focusNode: focusNode,
-                    enabled: enabled,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(6),
-                    ],
-                    onChanged: onChanged,
-                    showCursor: true,
-                    cursorColor: primaryGreen,
-                    style: const TextStyle(color: Colors.transparent, height: 1),
-                    decoration: InputDecoration(
-                      border: InputBorder.none,
-                      counterText: '',
-                      contentPadding: EdgeInsets.zero,
-                      semanticCounterText: l.reg_otp_label,
+                        );
+                      }),
                     ),
                   ),
-                ),
-                if (focusNode.hasFocus && enabled)
-                  Positioned(
-                    left: (controller.text.length.clamp(0, 5) + 1) * cellWidth - cellWidth / 2 - 1,
-                    top: (cellHeight - 24) / 2,
-                    child: Container(width: 2, height: 24, color: primaryGreen),
+                  Positioned.fill(
+                    child: TextField(
+                      key: const ValueKey('verification_otp'),
+                      controller: controller,
+                      focusNode: focusNode,
+                      enabled: enabled,
+                      keyboardType: const TextInputType.numberWithOptions(),
+                      obscureText: true,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      autofillHints: const [AutofillHints.oneTimeCode],
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(6),
+                      ],
+                      onChanged: onChanged,
+                      showCursor: false,
+                      style: TextStyle(
+                        color: Colors.transparent,
+                        letterSpacing: constraints.maxWidth / 6 - 11,
+                      ),
+                      decoration: InputDecoration(
+                        border: InputBorder.none,
+                        counterText: '',
+                        contentPadding: EdgeInsets.zero,
+                        labelText: l.reg_otp_label,
+                        labelStyle: const TextStyle(color: Colors.transparent),
+                        floatingLabelBehavior: FloatingLabelBehavior.never,
+                      ),
+                    ),
                   ),
-              ],
-            ),
-          );
-        },
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }

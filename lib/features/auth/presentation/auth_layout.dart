@@ -21,12 +21,10 @@ class AuthViewport extends StatelessWidget {
       color: Colors.white,
       child: SafeArea(
         top: false,
-        bottom: false,
-        child: Center(
+        child: Align(
+          alignment: Alignment.topCenter,
           child: SingleChildScrollView(
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.viewInsetsOf(context).bottom + MediaQuery.paddingOf(context).bottom,
-            ),
+            padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
               child: Column(
@@ -60,51 +58,62 @@ class AuthIllustratedHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final scale = (width / 393).clamp(0.75, 1.1);
-    final headerHeight = (login ? 480.0 : 250.0) * scale;
-    final illustrationHeight = (login ? 520.0 : 260.0) * scale;
-    final titleBottom = (login ? 180.0 : 62.0) * scale;
     final statusBar = MediaQuery.paddingOf(context).top;
-    return SizedBox(
-      width: double.infinity,
-      height: headerHeight,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: HeaderShape(
-              clipper: clipper,
-              child: const ColoredBox(color: primaryGreenAccent),
-            ),
-          ),
-          Positioned(
-            top: 0,
-            right: -(login ? 15.0 : 10.0) * scale,
-            child: Padding(
-              padding: EdgeInsets.only(top: statusBar),
-              child: Illustration(illustration, height: illustrationHeight),
-            ),
-          ),
-          Positioned(
-            left: 24,
-            right: width * (login ? 0.29 : 0.32),
-            top: 24 + statusBar,
-            bottom: titleBottom,
-            child: Align(
-              alignment: Alignment.bottomLeft,
-              child: Text(
-                title,
-                style: poppinsStyle(
-                  fontSize: login ? 38 : 36,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                  height: login ? 44 : 42,
+    final textScale = MediaQuery.textScalerOf(context).scale(38) / 38;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final scale = (width / 393).clamp(0.75, 1.1);
+        final extraHeight = textScale > 1 ? (textScale - 1) * 92 : 0.0;
+        final headerHeight = (login ? 480.0 : 250.0) * scale + extraHeight;
+        final illustrationHeight = (login ? 520.0 : 260.0) * scale - statusBar;
+        final illustrationWidth = width * (textScale > 1.2 ? 0.58 : (login ? 0.81 : 0.72));
+        return SizedBox(
+          height: headerHeight,
+          width: double.infinity,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: HeaderShape(
+                  clipper: clipper,
+                  child: const ColoredBox(color: primaryGreenAccent),
                 ),
               ),
-            ),
+              Positioned(
+                top: statusBar,
+                right: -(login ? 15.0 : 10.0) * scale,
+                width: illustrationWidth,
+                height: illustrationHeight,
+                child: Image.asset(
+                  'assets/images/$illustration',
+                  semanticLabel: description,
+                  fit: BoxFit.contain,
+                  alignment: Alignment.topRight,
+                ),
+              ),
+              Positioned(
+                left: 24,
+                right: width * (login ? 0.35 : 0.32),
+                top: 24 + statusBar,
+                bottom: (login ? 184.0 : 62.0) * scale,
+                child: Align(
+                  alignment: Alignment.bottomLeft,
+                  child: Text(
+                    title,
+                    style: poppinsStyle(
+                      fontSize: login ? 38 : 36,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      height: login ? 44 : 42,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -340,22 +349,21 @@ class AuthPrimaryButton extends StatelessWidget {
   final Key? textKey;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-        width: double.infinity,
-        height: height,
+  Widget build(BuildContext context) => ConstrainedBox(
+        constraints: BoxConstraints(minWidth: double.infinity, minHeight: height),
         child: FilledButton(
           onPressed: enabled ? onPressed : null,
           style: FilledButton.styleFrom(
             backgroundColor: primaryGreenAccent,
             foregroundColor: Colors.white,
-            disabledBackgroundColor: primaryGreenAccent.withValues(alpha: 0.6),
-            disabledForegroundColor: Colors.white,
+            disabledBackgroundColor: authDisabledFill,
+            disabledForegroundColor: authDisabledInk,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           ),
           child: Text(
             label,
             key: textKey,
-            style: poppinsStyle(fontSize: fontSize, fontWeight: FontWeight.w700, color: Colors.white),
+            style: poppinsStyle(fontSize: fontSize, fontWeight: FontWeight.w700, color: enabled ? Colors.white : authDisabledInk),
           ),
         ),
       );
@@ -379,6 +387,7 @@ class AuthPromptLink extends StatelessWidget {
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: RichText(
+          textScaler: MediaQuery.textScalerOf(context),
           textAlign: TextAlign.center,
           text: TextSpan(
             children: [
