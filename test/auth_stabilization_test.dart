@@ -106,8 +106,9 @@ void main() {
           persistent: true,
         );
       final dio = _dio((request) {
-        if (request.path == 'animals/$animalId/observations')
+        if (request.path == 'animals/$animalId/observations') {
           observationReads++;
+        }
         return _response(
           request,
           200,
