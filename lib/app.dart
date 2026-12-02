@@ -897,9 +897,23 @@ class _CareEditRouteState extends State<_CareEditRoute> {
 
   @override
   Widget build(BuildContext context) {
-    final care = context.watch<BasicCareViewModel>().state.detail.value;
+    final vm = context.watch<BasicCareViewModel>();
+    final care = vm.state.detail.value;
     if (care == null || care.id != widget.careId) {
-      return Scaffold(body: Center(child: Text(AppLocalizations.of(context).lk_loading)));
+      final l = AppLocalizations.of(context);
+      final failure = vm.state.detailCareId == widget.careId ? vm.state.detail.error : null;
+      return AnimalPage(
+        title: l.cl_edit_attention,
+        onBack: context.pop,
+        children: [
+          if (failure == null)
+            LsLoading(l.lk_loading)
+          else ...[
+            LsNotice(careFailureText(l, failure), error: true),
+            LsAction(l.lk_reload, onPressed: () => vm.openCare(widget.careId, widget.animal)),
+          ],
+        ],
+      );
     }
     return CareFormScreen(
       farmerId: widget.farmer,

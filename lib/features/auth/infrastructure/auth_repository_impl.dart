@@ -212,52 +212,52 @@ class AuthRepositoryImpl implements AuthRepository, AuthorizedRequests {
 
   Future<void> _restore(int epoch) async {
     if (_closing != null) return;
-  SessionRecord? session = _session;
-  if (session == null) {
-    try {
-      session = await _store.read();
-    } catch (_) {
-      _checkEpoch(epoch);
-      await _clearLocked();
-      throw AuthFailure(AuthProblem.storage);
-    }
-  }
-  _checkEpoch(epoch);
-  if (session == null) return;
-  _tryUuid(session.accountId) ?? _invalid();
-  _text(session.email);
-  _roleName(session.role);
-  _text(session.access);
-  _text(session.refresh);
-  _session = session;
-  try {
-    if (session.pendingId != null || session.expiresAt <= _now()) {
-      await _rotate(session, epoch);
-      _checkEpoch(epoch);
-      session = _session ?? _invalid();
-    }
-    Profile profile;
-    try {
-      profile = await _authorized(session);
-    } on AuthFailure catch (failure) {
-      if (failure.status != 401 || failure.code != 'ACCESS_TOKEN_EXPIRED') rethrow;
-      await _rotate(session, epoch);
-      _checkEpoch(epoch);
-      profile = await _authorized(_session ?? _invalid());
-    }
-    _checkEpoch(epoch);
-    _identity.value = profile;
-  } on AuthFailure catch (failure) {
-    if (failure.problem == AuthProblem.unauthorized ||
-        failure.problem == AuthProblem.relogin ||
-        failure.problem == AuthProblem.invalidResponse) {
-      if (_epoch == epoch) {
-        _epoch++;
+    SessionRecord? session = _session;
+    if (session == null) {
+      try {
+        session = await _store.read();
+      } catch (_) {
+        _checkEpoch(epoch);
         await _clearLocked();
+        throw AuthFailure(AuthProblem.storage);
       }
     }
-    rethrow;
-  }
+    _checkEpoch(epoch);
+    if (session == null) return;
+    _tryUuid(session.accountId) ?? _invalid();
+    _text(session.email);
+    _roleName(session.role);
+    _text(session.access);
+    _text(session.refresh);
+    _session = session;
+    try {
+      if (session.pendingId != null || session.expiresAt <= _now()) {
+        await _rotate(session, epoch);
+        _checkEpoch(epoch);
+        session = _session ?? _invalid();
+      }
+      Profile profile;
+      try {
+        profile = await _authorized(session);
+      } on AuthFailure catch (failure) {
+        if (failure.status != 401 || failure.code != 'ACCESS_TOKEN_EXPIRED') rethrow;
+        await _rotate(session, epoch);
+        _checkEpoch(epoch);
+        profile = await _authorized(_session ?? _invalid());
+      }
+      _checkEpoch(epoch);
+      _identity.value = profile;
+    } on AuthFailure catch (failure) {
+      if (failure.problem == AuthProblem.unauthorized ||
+          failure.problem == AuthProblem.relogin ||
+          failure.problem == AuthProblem.invalidResponse) {
+        if (_epoch == epoch) {
+          _epoch++;
+          await _clearLocked();
+        }
+      }
+      rethrow;
+    }
   }
 
   @override

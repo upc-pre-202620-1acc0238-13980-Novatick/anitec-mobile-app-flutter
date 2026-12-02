@@ -16,16 +16,6 @@ import 'civil_date_picker.dart';
 import 'clinical_actions.dart';
 import 'linking_view_model.dart';
 
-String careFailureText(AppLocalizations l, AuthFailure error) => switch (error) {
-      AuthFailure(status: 403) => l.lk_denied,
-      AuthFailure(status: 404) => l.lk_not_found,
-      AuthFailure(status: 409) => l.lk_conflict,
-      AuthFailure(problem: AuthProblem.relogin) => l.lk_session,
-      AuthFailure(problem: AuthProblem.unauthorized) => l.lk_session,
-      AuthFailure(problem: AuthProblem.network) => l.care_save_network,
-      _ => l.lk_error,
-    };
-
 class CareHistoryScreen extends StatefulWidget {
   const CareHistoryScreen({
     super.key,

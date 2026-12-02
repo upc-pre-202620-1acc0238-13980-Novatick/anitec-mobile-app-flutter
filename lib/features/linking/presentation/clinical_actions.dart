@@ -6,8 +6,18 @@ import '../../livestock/domain/livestock_repository.dart';
 import '../../livestock/presentation/animal_screens.dart';
 import '../../livestock/presentation/livestock_visuals.dart';
 import '../domain/linking_repository.dart';
-import 'care_screens.dart';
 import 'civil_date_picker.dart';
+
+String careFailureText(AppLocalizations l, AuthFailure error) =>
+    switch (error) {
+      AuthFailure(status: 403) => l.lk_denied,
+      AuthFailure(status: 404) => l.lk_not_found,
+      AuthFailure(status: 409) => l.lk_conflict,
+      AuthFailure(problem: AuthProblem.relogin) => l.lk_session,
+      AuthFailure(problem: AuthProblem.unauthorized) => l.lk_session,
+      AuthFailure(problem: AuthProblem.network) => l.care_save_network,
+      _ => l.lk_error,
+    };
 
 class CareTargetScreen extends StatefulWidget {
   const CareTargetScreen({
