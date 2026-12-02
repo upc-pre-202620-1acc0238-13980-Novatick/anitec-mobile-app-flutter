@@ -423,6 +423,17 @@ class _CareFormScreenState extends State<CareFormScreen> {
     final vm = context.watch<BasicCareViewModel>();
     final form = vm.state.form;
     if (form == null) return const SizedBox.shrink();
+    final animal = context.select<LinkingViewModel, AnimalDetail?>((linking) {
+      final state = linking.state;
+      final animal = state.animal.value;
+      return state.farmerContext == form.farmerId && animal?.id == form.animalId
+          ? animal
+          : null;
+    });
+    final visit = context.select<VisitsViewModel, HomeVisit?>((visits) {
+      final visit = visits.state.detail;
+      return visit?.id == widget.visitId ? visit : null;
+    });
     if (_title.text != form.title) _title.text = form.title;
     if (_description.text != form.description) _description.text = form.description;
     final locked = form.busy || form.uncertain;
@@ -443,6 +454,16 @@ class _CareFormScreenState extends State<CareFormScreen> {
       busy: locked,
       subtitle: form.editingCare ? l.cl_edit_sub : l.care_form_sub,
       children: [
+        if (visit != null) LsNotice(visit.farmer),
+        if (animal != null)
+          LsNotice(
+            l.care_byline(
+              animal.name?.trim().isNotEmpty == true
+                  ? l.care_animal_context(animal.name!, animal.code)
+                  : animal.code,
+              animal.farmName,
+            ),
+          ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 5,
