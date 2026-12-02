@@ -87,6 +87,104 @@ Future<void> _openLogin(WidgetTester tester) async {
 
 void main() {
   testWidgets(
+    'rancher detail and observation routes share the active livestock model',
+    (tester) async {
+      const animalId = '22222222-2222-4222-8222-222222222222';
+      const farmId = '33333333-3333-4333-8333-333333333333';
+      const speciesId = '44444444-4444-4444-8444-444444444444';
+      var observationReads = 0;
+      final store = _MemorySessionStore()
+        ..record = SessionRecord(
+          accountId: _accountId,
+          email: _email,
+          role: Role.GANADERO.name,
+          access: 'fixture-access',
+          refresh: 'fixture-refresh',
+          expiresAt: DateTime.now()
+              .add(const Duration(minutes: 5))
+              .millisecondsSinceEpoch,
+          persistent: true,
+        );
+      final dio = _dio((request) {
+        if (request.path == 'animals/$animalId/observations')
+          observationReads++;
+        return _response(
+          request,
+          200,
+          data: switch (request.path) {
+            'account/me' => {
+              'id': _accountId,
+              'email': _email,
+              'role': Role.GANADERO.name,
+              'name': 'QA',
+              'lastName': 'Fixture',
+              'emailVerified': true,
+            },
+            'animals/$animalId' => {
+              'id': animalId,
+              'code': 'QA-01',
+              'name': 'Luna QA',
+              'species': 'Bovino',
+              'speciesId': speciesId,
+              'sex': 'HEMBRA',
+              'status': 'ACTIVO',
+              'farmId': farmId,
+              'farmName': 'Finca QA',
+              'version': 1,
+            },
+            'farms/$farmId' => {
+              'id': farmId,
+              'name': 'Finca QA',
+              'ownerId': _accountId,
+              'createdAt': '2035-06-01T14:30:00Z',
+            },
+            'animals/$animalId/observations' => [
+              {
+                'id': _accountId,
+                'text': 'Synthetic observation',
+                'date': '2026-12-02',
+              },
+            ],
+            _ => const <Object>[],
+          },
+        );
+      });
+      await _openApp(tester, AppContainer(dio: dio, sessionStore: store));
+      final router = GoRouter.of(
+        tester.element(find.byType(RancherHomeScreen)),
+      );
+      router.push<void>('/rancher/animal/$animalId');
+      await tester.pumpAndSettle(
+        const Duration(milliseconds: 100),
+        EnginePhase.sendSemanticsUpdate,
+        const Duration(seconds: 4),
+      );
+      expect(find.text('Luna QA'), findsOneWidget);
+      expect(find.text('Synthetic observation'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      final beforeList = observationReads;
+      router.push<void>('/rancher/animal/$animalId/observations');
+      await tester.pumpAndSettle(
+        const Duration(milliseconds: 100),
+        EnginePhase.sendSemanticsUpdate,
+        const Duration(seconds: 4),
+      );
+      expect(find.text('Synthetic observation'), findsOneWidget);
+      expect(observationReads, beforeList + 1);
+
+      await tester.tap(find.text('Add observation'));
+      await tester.pumpAndSettle(
+        const Duration(milliseconds: 100),
+        EnginePhase.sendSemanticsUpdate,
+        const Duration(seconds: 4),
+      );
+      expect(find.byKey(const ValueKey('observation_text')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'startup shows preparation, times out, and ignores the previous late result',
     (tester) async {
       final oldRequest = Completer<void>();

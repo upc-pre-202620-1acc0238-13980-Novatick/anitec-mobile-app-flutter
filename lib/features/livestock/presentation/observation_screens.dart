@@ -29,23 +29,26 @@ class ObservationCard extends StatelessWidget {
       key: ValueKey('observation_${item.id}'),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15)),
       clipBehavior: Clip.antiAlias,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Stack(
         children: [
-          Container(width: 3, color: primaryGreenAccent),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  LsText(item.text, size: 11),
-                  if (metadata.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    LsText(metadata, size: 9, color: LivestockVisuals.secondary),
-                  ],
+          const PositionedDirectional(
+            top: 0,
+            bottom: 0,
+            start: 0,
+            width: 3,
+            child: ColoredBox(color: primaryGreenAccent),
+          ),
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(19, 10, 16, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                LsText(item.text, size: 11),
+                if (metadata.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  LsText(metadata, size: 9, color: LivestockVisuals.secondary),
                 ],
-              ),
+              ],
             ),
           ),
         ],

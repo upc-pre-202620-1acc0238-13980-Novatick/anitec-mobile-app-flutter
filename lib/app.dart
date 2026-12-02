@@ -114,6 +114,9 @@ class _AnitecAppState extends State<AnitecApp> {
           key: ValueKey('livestock-${profile?.id}'),
           create: (_) => LivestockViewModel(widget.container.livestock)..start(),
         ),
+        ListenableProxyProvider<LivestockViewModel, AnimalObservationViewModel>(
+          update: (_, livestock, _) => livestock.observations,
+        ),
         ChangeNotifierProvider(
           key: ValueKey('linking-${profile?.id}'),
           create: (_) => LinkingViewModel(widget.container.linking, profile?.role ?? Role.GANADERO)..refresh(),
