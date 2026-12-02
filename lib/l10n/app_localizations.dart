@@ -3043,6 +3043,60 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Fechas siguientes'**
   String get vis_next;
+
+  /// No description provided for @startup_title.
+  ///
+  /// In es, this message translates to:
+  /// **'Preparando ANITEC'**
+  String get startup_title;
+
+  /// No description provided for @startup_connecting.
+  ///
+  /// In es, this message translates to:
+  /// **'Estamos estableciendo la conexión con nuestro servidor.'**
+  String get startup_connecting;
+
+  /// No description provided for @startup_cold_hint.
+  ///
+  /// In es, this message translates to:
+  /// **'Si el servidor estaba en reposo, la conexión puede tardar alrededor de un minuto.'**
+  String get startup_cold_hint;
+
+  /// No description provided for @startup_thanks.
+  ///
+  /// In es, this message translates to:
+  /// **'Gracias por tu paciencia.'**
+  String get startup_thanks;
+
+  /// No description provided for @startup_footer.
+  ///
+  /// In es, this message translates to:
+  /// **'ANITEC · Cuidamos lo que importa'**
+  String get startup_footer;
+
+  /// No description provided for @startup_error_title.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos conectar con ANITEC'**
+  String get startup_error_title;
+
+  /// No description provided for @startup_network_error.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo completar la conexión. Comprueba tu acceso a Internet y vuelve a intentarlo.'**
+  String get startup_network_error;
+
+  /// No description provided for @startup_server_error.
+  ///
+  /// In es, this message translates to:
+  /// **'El servidor no está disponible en este momento. Vuelve a intentarlo en unos instantes.'**
+  String get startup_server_error;
+
+  /// No description provided for @care_schedule_followup.
+  ///
+  /// In es, this message translates to:
+  /// **'Programar control'**
+  String get care_schedule_followup;
 }
 
 class _AppLocalizationsDelegate

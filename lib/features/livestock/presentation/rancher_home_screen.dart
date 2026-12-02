@@ -33,13 +33,14 @@ class RancherHomeScreen extends StatelessWidget {
               clipper: const RancherHeaderClipper(),
               child: Container(
                 width: double.infinity,
-                constraints: const BoxConstraints(minHeight: 180),
+                constraints: const BoxConstraints(minHeight: 234),
+                alignment: Alignment.topCenter,
                 color: primaryGreenAccent,
                 padding: EdgeInsets.only(
                   left: 20,
                   right: 20,
                   top: 32 + MediaQuery.paddingOf(context).top,
-                  bottom: 16,
+                  bottom: 34,
                 ),
                 child: Row(
                   children: [
@@ -78,6 +79,7 @@ class RancherHomeScreen extends StatelessWidget {
                         ],
                       ),
                     ),
+                    const SizedBox(width: 12),
                     Container(
                       width: 49,
                       height: 49,
@@ -694,7 +696,7 @@ class _LivestockInventoryScreenState extends State<LivestockInventoryScreen> {
   }
 }
 
-class _Choice extends StatelessWidget {
+class _Choice extends StatefulWidget {
   const _Choice({
     required this.label,
     required this.tag,
@@ -708,39 +710,71 @@ class _Choice extends StatelessWidget {
   final ValueChanged<String?> onSelected;
 
   @override
-  Widget build(BuildContext context) => PopupMenuButton<String?>(
-        key: ValueKey(tag),
-        onSelected: onSelected,
-        itemBuilder: (context) => [
-          for (final choice in choices)
-            PopupMenuItem<String?>(value: choice.$2, child: LsText(choice.$1, size: 12)),
-        ],
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: LivestockVisuals.pale,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: LivestockVisuals.border),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: poppinsStyle(fontSize: 12, fontWeight: FontWeight.w600, color: primaryGreen),
-                ),
-              ),
-              const SizedBox(width: 6),
-              const RotatedBox(quarterTurns: 1, child: SvgIcon('ls_chevron_official', width: 8.25, height: 14.5)),
-            ],
-          ),
-        ),
-      );
+  State<_Choice> createState() => _ChoiceState();
 }
 
+class _ChoiceState extends State<_Choice> {
+  final _menu = MenuController();
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onInactive: () {
+      if (_menu.isOpen) _menu.close();
+    });
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MenuAnchor(
+    controller: _menu,
+    style: const MenuStyle(
+      backgroundColor: WidgetStatePropertyAll(Colors.white),
+      surfaceTintColor: WidgetStatePropertyAll(Colors.transparent),
+    ),
+    menuChildren: [
+      for (final choice in widget.choices)
+        MenuItemButton(
+          onPressed: () => widget.onSelected(choice.$2),
+          child: LsText(choice.$1, size: 12),
+        ),
+    ],
+    builder: (context, controller, _) => InkWell(
+      key: ValueKey(widget.tag),
+      onTap: () => controller.isOpen ? controller.close() : controller.open(),
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 44),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: LivestockVisuals.pale,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: LivestockVisuals.border),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                widget.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: poppinsStyle(fontSize: 12, fontWeight: FontWeight.w600, color: primaryGreen),
+              ),
+            ),
+            const SizedBox(width: 6),
+            const RotatedBox(quarterTurns: 1, child: SvgIcon('ls_chevron_official', width: 8.25, height: 14.5)),
+          ],
+        ),
+      ),
+    ),
+  );
+}
 class _SpeciesChip extends StatelessWidget {
   const _SpeciesChip({
     required this.label,

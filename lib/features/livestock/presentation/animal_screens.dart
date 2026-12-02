@@ -595,6 +595,7 @@ class AnimalDetailScreen extends StatefulWidget {
     required this.onConsumeMutation,
     this.readOnly = false,
     this.observations,
+    this.onHistory,
   });
 
   final LivestockState state;
@@ -605,6 +606,7 @@ class AnimalDetailScreen extends StatefulWidget {
   final VoidCallback onReloadMutation;
   final VoidCallback onConsumeMutation;
   final bool readOnly;
+  final VoidCallback? onHistory;
   final Widget Function(String animalId)? observations;
 
   @override
@@ -726,6 +728,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
               Align(alignment: Alignment.centerLeft, child: LsText(l.animal_general, bold: true)),
               _generalGrid(context, animal),
               if (widget.observations != null) widget.observations!(animal.id),
+              if (widget.onHistory != null) LsAction(l.care_history, onPressed: widget.onHistory),
             ],
           ],
         ),

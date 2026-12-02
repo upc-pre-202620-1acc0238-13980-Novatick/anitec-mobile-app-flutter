@@ -86,6 +86,68 @@ Future<void> _openLogin(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets(
+    'startup shows preparation, times out, and ignores the previous late result',
+    (tester) async {
+      final oldRequest = Completer<void>();
+      final store = _MemorySessionStore()
+        ..record = SessionRecord(
+          accountId: _accountId,
+          email: _email,
+          role: Role.GANADERO.name,
+          access: 'fixture-access',
+          refresh: 'fixture-refresh',
+          expiresAt: DateTime.now()
+              .add(const Duration(minutes: 5))
+              .millisecondsSinceEpoch,
+          persistent: true,
+        );
+      var requests = 0;
+      final dio = _dio((request) async {
+        if (request.path != 'account/me') {
+          return _response(request, 200, data: const <Object>[]);
+        }
+        requests++;
+        if (requests == 1) await oldRequest.future;
+        return _response(
+          request,
+          200,
+          data: {
+            'id': _accountId,
+            'email': _email,
+            'role': Role.GANADERO.name,
+            'name': 'QA',
+            'lastName': 'Fixture',
+            'emailVerified': true,
+          },
+        );
+      });
+      final container = AppContainer(dio: dio, sessionStore: store);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(414, 896);
+      tester.binding.platformDispatcher.localeTestValue = const Locale('en');
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.binding.platformDispatcher.clearLocaleTestValue);
+      addTearDown(container.dispose);
+      await tester.pumpWidget(AnitecApp(container: container));
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.text('Getting ANITEC ready'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 73));
+      expect(find.text('Could not connect to ANITEC'), findsOneWidget);
+      oldRequest.complete();
+      await tester.pumpAndSettle();
+      expect(container.profile.value, isNull);
+
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(requests, 2);
+      expect(container.profile.value?.role, Role.GANADERO);
+      expect(find.byType(RancherHomeScreen), findsOneWidget);
+    },
+  );
+
   testWidgets('login renders pending and rejected states', (tester) async {
     final reply = Completer<void>();
     final dio = _dio((request) async {

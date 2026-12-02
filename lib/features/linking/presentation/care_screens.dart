@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../app_container.dart';
 import '../../../ui/components/svg_icon.dart';
 import '../../../ui/theme/colors.dart';
 import '../../../ui/theme/typography.dart';
@@ -12,6 +13,8 @@ import '../../livestock/presentation/livestock_visuals.dart';
 import '../domain/linking_repository.dart';
 import 'care_view_models.dart';
 import 'civil_date_picker.dart';
+import 'clinical_actions.dart';
+import 'linking_view_model.dart';
 
 String careFailureText(AppLocalizations l, AuthFailure error) => switch (error) {
       AuthFailure(status: 403) => l.lk_denied,
@@ -144,6 +147,49 @@ class CareDetailScreen extends StatefulWidget {
 }
 
 class _CareDetailScreenState extends State<CareDetailScreen> {
+  bool _working = false;
+  bool _uncertain = false;
+  AuthFailure? _failure;
+
+  Future<void> _clinicalAction(BasicCare care, ClinicalAction action, String title) async {
+    if (_working || _uncertain) return;
+    setState(() { _working = true; _failure = null; });
+    try {
+      final entry = await showDialog<ClinicalActionEntry>(
+        context: context,
+        builder: (_) => ClinicalActionDialog(action: action, care: care, title: title),
+      );
+      if (!mounted || entry == null) return;
+      final repository = context.read<AppContainer>().linking;
+      final vm = context.read<BasicCareViewModel>();
+      switch (action) {
+        case ClinicalAction.treatment:
+          await repository.addTreatment(care, CareTreatment(name: entry.name, description: entry.content, date: entry.date));
+        case ClinicalAction.vaccination:
+          await repository.addVaccination(care, CareVaccination(name: entry.name, date: entry.date,
+            observations: entry.content.isEmpty ? null : entry.content));
+        case ClinicalAction.instructions:
+          await repository.saveInstructions(care, entry.content);
+        case ClinicalAction.followUp:
+          await repository.scheduleFollowUp(care, entry.scheduledAt!, entry.content);
+      }
+      if (!mounted) return;
+      if (action == ClinicalAction.followUp) {
+        await context.read<VisitsViewModel>().load();
+      } else {
+        await vm.openCare(care.id, care.animalId);
+      }
+    } on AuthFailure catch (failure) {
+      if (!mounted) return;
+      setState(() {
+        _failure = failure;
+        _uncertain = failure.problem == AuthProblem.network ||
+            failure.problem == AuthProblem.invalidResponse || failure.status >= 500;
+      });
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
   @override
   void initState() {
     super.initState();
@@ -158,7 +204,10 @@ class _CareDetailScreenState extends State<CareDetailScreen> {
     final vm = context.watch<BasicCareViewModel>();
     final detail = vm.state.detail;
     final care = detail.value?.id == widget.careId ? detail.value : null;
-    final items = vm.state.items.value;
+    final items = vm.state.itemsCareId == widget.careId ? vm.state.items.value : null;
+    final profile = context.read<AppContainer>().profile.value;
+    final canEdit = care != null && vm.canWrite && care.veterinarianId == profile?.id;
+    final locked = _working || _uncertain;
     return AnimalPage(
       title: l.care_detail,
       onBack: widget.onBack,
@@ -244,9 +293,33 @@ class _CareDetailScreenState extends State<CareDetailScreen> {
               child: LsText(item.content, size: 12),
             ),
         ],
-        if (care != null && vm.canAddItems && care.version != null)
+        if (_failure case final failure?)
+          LsNotice(careFailureText(l, failure), error: true),
+        if (_uncertain) ...[
+          LsNotice(l.care_uncertain, error: true),
+          LsAction(l.lk_reload, onPressed: () => vm.openCare(widget.careId, widget.animalId)),
+        ],
+        if (_working) LsLoading(l.lk_loading),
+        if (care != null && vm.canWrite) ...[
+          Wrap(
+            spacing: 8,
+            children: [
+              if (canEdit) ...[
+                LsAction(l.cl_add_treatment, onPressed: locked ? null :
+                  () => _clinicalAction(care, ClinicalAction.treatment, l.cl_add_treatment)),
+                LsAction(l.cl_add_vaccine, onPressed: locked ? null :
+                  () => _clinicalAction(care, ClinicalAction.vaccination, l.cl_add_vaccine)),
+                LsAction(l.care_instructions, onPressed: locked ? null :
+                  () => _clinicalAction(care, ClinicalAction.instructions, l.care_instructions)),
+              ],
+              LsAction(l.care_schedule_followup, onPressed: locked ? null :
+                () => _clinicalAction(care, ClinicalAction.followUp, l.care_schedule_followup)),
+            ],
+          ),
+        ],
+        if (canEdit && !locked && care.version != null)
           _CareItemComposer(care: care),
-        if (care != null && vm.canWrite && care.version != null) ...[
+        if (canEdit && !locked && care.version != null && widget.onEdit != null) ...[
           const SizedBox(height: 10),
           LsAction(
             l.cl_edit,

@@ -417,6 +417,8 @@ class RecentCareViewModel extends ChangeNotifier {
   RecentCareState get state => _state;
   bool _closed = false;
   int _ticket = 0;
+  Future<void>? _refreshing;
+  bool _refreshQueued = false;
 
   void _set(RecentCareState value) {
     if (_closed) return;
@@ -424,13 +426,33 @@ class RecentCareViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> load() async {
+  Future<void> load({bool reloadAfterCurrent = false}) {
+    if (_closed) return Future.value();
+    final current = _refreshing;
+    if (current != null) {
+      _refreshQueued |= reloadAfterCurrent;
+      return current;
+    }
+    return _refreshing = Future<void>.microtask(() async {
+      try {
+        do {
+          _refreshQueued = false;
+          if (!_closed) await _loadFirst();
+        } while (_refreshQueued && !_closed);
+      } finally {
+        _refreshing = null;
+      }
+    });
+  }
+
+  Future<void> _loadFirst() async {
     if (_closed) return;
     if (!_repo.recentCareEnabled) {
       _set(const RecentCareState(enabled: false));
       return;
     }
     final ticket = ++_ticket;
+    final previous = _state;
     _set(RecentCareState(entries: _state.entries, hasNext: _state.hasNext, loading: true));
     try {
       final result = await _repo.recentCare(0, pageSize);
@@ -442,7 +464,15 @@ class RecentCareViewModel extends ChangeNotifier {
         enabled: true,
       ));
     } on AuthFailure catch (failure) {
-      if (ticket == _ticket) _set(RecentCareState(error: failure, enabled: true));
+      if (ticket == _ticket) {
+        final temporary = failure.problem == AuthProblem.network || failure.status >= 500;
+        _set(RecentCareState(
+          entries: temporary ? previous.entries : const [],
+          page: temporary ? previous.page : 0,
+          hasNext: temporary && previous.hasNext,
+          error: failure,
+        ));
+      }
     } catch (_) {
       if (ticket == _ticket) {
         _set(RecentCareState(error: AuthFailure(AuthProblem.invalidResponse), enabled: true));
@@ -506,4 +536,3 @@ class RecentCareViewModel extends ChangeNotifier {
     super.dispose();
   }
 }
-

@@ -1714,4 +1714,35 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get vis_next => 'Fechas siguientes';
+
+  @override
+  String get startup_title => 'Preparando ANITEC';
+
+  @override
+  String get startup_connecting =>
+      'Estamos estableciendo la conexión con nuestro servidor.';
+
+  @override
+  String get startup_cold_hint =>
+      'Si el servidor estaba en reposo, la conexión puede tardar alrededor de un minuto.';
+
+  @override
+  String get startup_thanks => 'Gracias por tu paciencia.';
+
+  @override
+  String get startup_footer => 'ANITEC · Cuidamos lo que importa';
+
+  @override
+  String get startup_error_title => 'No pudimos conectar con ANITEC';
+
+  @override
+  String get startup_network_error =>
+      'No se pudo completar la conexión. Comprueba tu acceso a Internet y vuelve a intentarlo.';
+
+  @override
+  String get startup_server_error =>
+      'El servidor no está disponible en este momento. Vuelve a intentarlo en unos instantes.';
+
+  @override
+  String get care_schedule_followup => 'Programar control';
 }

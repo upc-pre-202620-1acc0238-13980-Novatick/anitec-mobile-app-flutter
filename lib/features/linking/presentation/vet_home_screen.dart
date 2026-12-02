@@ -98,7 +98,7 @@ class _VeterinaryHomeState extends State<VeterinaryHome> {
               child: Container(
                 width: double.infinity,
                 color: primaryGreenAccent,
-                padding: EdgeInsets.only(left: 28, right: 28, top: 30 + top, bottom: 24),
+                padding: EdgeInsets.only(left: 28, right: 28, top: 30 + top, bottom: 32),
                 child: Row(
                   children: [
                     Expanded(

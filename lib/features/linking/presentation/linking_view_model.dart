@@ -5,6 +5,9 @@ import '../../auth/domain/auth_repository.dart';
 import '../../livestock/domain/livestock_repository.dart' show AnimalDetail, AnimalObservation, AnimalSummary, Farm, Inventory;
 import '../domain/linking_repository.dart';
 
+bool _temporary(AuthFailure failure) =>
+    failure.problem == AuthProblem.network || failure.status >= 500;
+
 class LinkRead<T> {
   const LinkRead({this.value, this.loading = false, this.error});
 
@@ -111,6 +114,8 @@ class LinkingViewModel extends ChangeNotifier {
   LinkingState get state => _state;
   bool _closed = false;
   int _generation = 0;
+  Future<void>? _refreshing;
+  bool _refreshQueued = false;
   int _todayTicket = 0;
   int _farmTicket = 0;
   int _animalListTicket = 0;
@@ -135,8 +140,10 @@ class LinkingViewModel extends ChangeNotifier {
 
   Future<void> readToday([VisitDay? day]) async {
     if (role != Role.VETERINARIO || _closed) return;
-    final ticket = ++_todayTicket;
     final target = day ?? VisitDay.current();
+    final sameDay = _state.visitDay?.start == target.start && _state.visitDay?.end == target.end;
+    if (sameDay && _state.today.loading) return;
+    final ticket = ++_todayTicket;
     _set(_state.copyWith(today: const LinkRead(loading: true), visitDay: target));
     try {
       final value = await _repo.todayVisits(target);
@@ -146,34 +153,54 @@ class LinkingViewModel extends ChangeNotifier {
     }
   }
 
-  Future<void> refresh() async {
-    if (_closed) return;
+  Future<void> refresh({bool reloadAfterCurrent = false}) {
+    if (_closed) return Future.value();
+    final current = _refreshing;
+    if (current != null) {
+      _refreshQueued |= reloadAfterCurrent;
+      return current;
+    }
+    return _refreshing = Future<void>.microtask(() async {
+      try {
+        do {
+          _refreshQueued = false;
+          if (!_closed) await _refreshOverview();
+        } while (_refreshQueued && !_closed);
+      } finally {
+        _refreshing = null;
+      }
+    });
+  }
+
+  Future<void> _refreshOverview() async {
     final generation = ++_generation;
     final vet = role == Role.VETERINARIO;
+    final previous = _state;
     _set(_state.copyWith(
-      links: const LinkRead(loading: true),
-      pending: LinkRead(loading: vet),
-      farmers: LinkRead(loading: vet),
-      capacity: LinkRead(loading: vet),
+      links: LinkRead(value: previous.links.value, loading: true),
+      pending: LinkRead(value: previous.pending.value, loading: vet),
+      farmers: LinkRead(value: previous.farmers.value, loading: vet),
+      capacity: LinkRead(value: previous.capacity.value, loading: vet),
     ));
-    Future<void> load<T>(Future<T> Function() call, LinkingState Function(LinkRead<T>) apply) async {
+
+    Future<void> load<T>(Future<T> Function() call, T? stale, LinkingState Function(LinkRead<T>) apply) async {
+      if (_closed || generation != _generation) return;
       LinkRead<T> result;
       try {
         result = LinkRead(value: await _read(call));
       } on AuthFailure catch (failure) {
-        result = LinkRead<T>(error: failure);
+        result = LinkRead<T>(value: _temporary(failure) ? stale : null, error: failure);
       }
       if (generation == _generation) _set(apply(result));
     }
 
-    await load(_repo.links, (value) => _state.copyWith(links: value));
+    await load(_repo.links, previous.links.value, (value) => _state.copyWith(links: value));
     if (vet) {
-      await load(_repo.pending, (value) => _state.copyWith(pending: value));
-      await load(_repo.farmers, (value) => _state.copyWith(farmers: value));
-      await load(_repo.capacity, (value) => _state.copyWith(capacity: value));
+      await load(_repo.pending, previous.pending.value, (value) => _state.copyWith(pending: value));
+      await load(_repo.farmers, previous.farmers.value, (value) => _state.copyWith(farmers: value));
+      await load(_repo.capacity, previous.capacity.value, (value) => _state.copyWith(capacity: value));
     }
   }
-
   void _context(String id) {
     if (_state.farmerContext == id) return;
     _farmTicket++;
@@ -285,7 +312,13 @@ class LinkingViewModel extends ChangeNotifier {
     await _mutate(invite: false, call: () async {
       await _repo.respond(id, accept);
       if (_closed) return;
-      _set(_state.copyWith(notice: accept ? 'accepted' : 'rejected'));
+      _generation++;
+      final pending = _state.pending.value;
+      _set(_state.copyWith(
+        pending: LinkRead(value: pending?.where((item) => item.id != id).toList()),
+        notice: accept ? null : 'rejected',
+        clearNotice: accept,
+      ));
     });
   }
 
@@ -303,14 +336,14 @@ class LinkingViewModel extends ChangeNotifier {
     _set(_state.copyWith(busy: true, clearError: true, clearNotice: true));
     try {
       await call();
-      if (!_closed) await refresh();
+      if (!_closed) await refresh(reloadAfterCurrent: true);
     } on AuthFailure catch (failure) {
       if (_closed) return;
       final uncertain = failure.problem == AuthProblem.network ||
           failure.problem == AuthProblem.invalidResponse ||
           failure.status >= 500;
       _set(_state.copyWith(error: failure, uncertain: uncertain));
-      if (!invite) await refresh();
+      if (!invite) await refresh(reloadAfterCurrent: true);
     } catch (_) {
       _set(_state.copyWith(
         error: AuthFailure(AuthProblem.invalidResponse),
@@ -357,9 +390,10 @@ class FarmerVisitsViewModel extends ChangeNotifier {
   bool _closed = false;
 
   Future<void> load() async {
-    if (_closed) return;
+    if (_closed || _state.loading) return;
     final request = ++_ticket;
-    _state = const FarmerVisitsState(loading: true);
+    final previous = _state.items;
+    _state = FarmerVisitsState(items: previous, loading: true);
     notifyListeners();
     try {
       if (_role != Role.GANADERO) {
@@ -378,7 +412,7 @@ class FarmerVisitsViewModel extends ChangeNotifier {
       }
     } on AuthFailure catch (failure) {
       if (request == _ticket) {
-        _state = FarmerVisitsState(error: failure);
+        _state = FarmerVisitsState(items: _temporary(failure) ? previous : null, error: failure);
         notifyListeners();
       }
     } catch (_) {
@@ -603,11 +637,19 @@ class VisitsViewModel extends ChangeNotifier {
 
   Future<void> load([VisitDay? day]) async {
     if (!_allowed) return;
-    final ticket = ++_agendaTicket;
     final target = day ?? _state.day ?? VisitDay.current();
-    _set(_state.copyWith(day: target, agenda: const LinkRead(loading: true)));
+    final sameDay = _state.day?.start == target.start && _state.day?.end == target.end;
+    if (sameDay && _state.agenda.loading) return;
+    final ticket = ++_agendaTicket;
+    final previous = sameDay ? _state.agenda.value : null;
+    _set(_state.copyWith(day: target, agenda: LinkRead(value: previous, loading: true)));
     final result = await _read(() => _repo.todayVisits(target));
-    if (ticket == _agendaTicket) _set(_state.copyWith(agenda: result));
+    if (ticket == _agendaTicket) {
+      final failure = result.error;
+      _set(_state.copyWith(agenda: failure != null && _temporary(failure)
+          ? LinkRead(value: previous, error: failure)
+          : result));
+    }
   }
 
   void select(HomeVisit visit) {

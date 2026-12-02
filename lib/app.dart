@@ -11,10 +11,12 @@ import 'features/auth/presentation/login_screen.dart';
 import 'features/auth/presentation/register_screen.dart';
 import 'features/auth/presentation/registration_view_model.dart';
 import 'features/auth/presentation/splash_screen.dart';
+import 'features/auth/presentation/startup_connection_screen.dart';
 import 'features/auth/presentation/verify_email_screen.dart';
 import 'features/auth/presentation/welcome_screen.dart';
 import 'features/linking/presentation/care_screens.dart';
 import 'features/linking/presentation/care_view_models.dart';
+import 'features/linking/presentation/clinical_actions.dart';
 import 'features/linking/presentation/linked_animal_screens.dart';
 import 'features/linking/presentation/linking_screens.dart';
 import 'features/linking/presentation/linking_view_model.dart';
@@ -43,6 +45,7 @@ class AnitecApp extends StatefulWidget {
 class _AnitecAppState extends State<AnitecApp> {
   late final AuthViewModel _authViewModel;
   late final RegistrationViewModel _registration;
+  final _homeRouteObserver = RouteObserver<ModalRoute<dynamic>>();
   late final GoRouter _router;
 
   @override
@@ -52,6 +55,7 @@ class _AnitecAppState extends State<AnitecApp> {
     _registration = RegistrationViewModel(widget.container.registration);
     _router = GoRouter(
       initialLocation: '/',
+      observers: [_homeRouteObserver],
       refreshListenable: widget.container.profile,
       redirect: (context, state) {
         final profile = widget.container.profile.value;
@@ -66,7 +70,7 @@ class _AnitecAppState extends State<AnitecApp> {
         return null;
       },
       routes: [
-        GoRoute(path: '/', builder: (context, state) => SplashScreen(onTimeout: _finishSplash)),
+        GoRoute(path: '/', builder: (context, state) => const _StartupPage()),
         GoRoute(path: '/welcome', builder: (context, state) => WelcomeScreen(
           onNavigateToLogin: () => context.go('/login'),
           onNavigateToRegister: () => context.go('/register'),
@@ -81,11 +85,6 @@ class _AnitecAppState extends State<AnitecApp> {
         body: Center(child: Text(state.error?.message ?? 'Not found')),
       ),
     );
-  }
-
-  void _finishSplash() {
-    if (!mounted) return;
-    _router.go(widget.container.profile.value == null ? '/welcome' : '/home');
   }
 
   @override
@@ -110,6 +109,7 @@ class _AnitecAppState extends State<AnitecApp> {
         ChangeNotifierProvider.value(value: _authViewModel),
         ChangeNotifierProvider.value(value: _registration),
         Provider<AppContainer>.value(value: widget.container),
+        Provider<RouteObserver<ModalRoute<dynamic>>>.value(value: _homeRouteObserver),
         ChangeNotifierProvider(
           key: ValueKey('livestock-${profile?.id}'),
           create: (_) => LivestockViewModel(widget.container.livestock)..start(),
@@ -164,7 +164,7 @@ class WithGreenStatusBar extends StatelessWidget {
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: const SystemUiOverlayStyle(
           statusBarColor: primaryGreenAccent,
-          statusBarIconBrightness: Brightness.light,
+          statusBarIconBrightness: Brightness.dark,
           statusBarBrightness: Brightness.dark,
           systemNavigationBarColor: Colors.white,
           systemNavigationBarIconBrightness: Brightness.dark,
@@ -173,6 +173,39 @@ class WithGreenStatusBar extends StatelessWidget {
       );
 }
 
+class _StartupPage extends StatefulWidget {
+  const _StartupPage();
+
+  @override
+  State<_StartupPage> createState() => _StartupPageState();
+}
+
+class _StartupPageState extends State<_StartupPage> {
+  bool _splashFinished = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthViewModel>();
+    if (!_splashFinished) {
+      return SplashScreen(onTimeout: () => setState(() => _splashFinished = true));
+    }
+    final state = auth.uiState;
+    final problem = switch (state.problem) {
+      AuthProblem.network || AuthProblem.server || AuthProblem.invalidResponse => state.problem,
+      _ => null,
+    };
+    if (!state.restoring && problem == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) context.go(auth.profile.value == null ? '/welcome' : '/home');
+      });
+      return const ColoredBox(color: Colors.white);
+    }
+    return StartupConnectionScreen(
+      problem: problem,
+      onRetry: () => auth.restore(startup: true),
+    );
+  }
+}
 class _LoginPage extends StatelessWidget {
   const _LoginPage();
 
@@ -284,6 +317,7 @@ class _ShellScaffold extends StatelessWidget {
     required this.children,
     required this.labels,
     required this.icons,
+    this.veterinary = false,
   });
 
   final int index;
@@ -291,56 +325,89 @@ class _ShellScaffold extends StatelessWidget {
   final List<Widget> children;
   final List<String> labels;
   final List<String> icons;
+  final bool veterinary;
 
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.white,
-        body: SafeArea(top: false, child: IndexedStack(index: index, children: children)),
+        body: PopScope(
+          canPop: index == 0,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && index != 0) onSelect(0);
+          },
+          child: SafeArea(top: false, child: IndexedStack(index: index, children: children)),
+        ),
         bottomNavigationBar: Container(
           decoration: const BoxDecoration(
             color: Colors.white,
-            border: Border(top: BorderSide(color: Color(0xFFE5ECE8))),
+            border: Border(top: BorderSide(color: dividerGray)),
           ),
           child: SafeArea(
             top: false,
-            child: SizedBox(
-              height: 62,
-              child: Row(
-                children: [
-                  for (var i = 0; i < labels.length; i++)
-                    Expanded(
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => onSelect(i),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            SvgIcon(
-                              icons[i],
-                              size: 22,
-                              color: i == index ? primaryGreen : neutralSlate,
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              labels[i],
-                              style: poppinsStyle(
-                                fontSize: 9,
-                                fontWeight: i == index ? FontWeight.w600 : FontWeight.w500,
-                                color: i == index ? primaryGreen : neutralSlate,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: veterinary ? 68 : 64),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: veterinary ? 12 : 0, vertical: 4),
+                child: Row(
+                  children: [
+                    for (var i = 0; i < labels.length; i++)
+                      Expanded(child: _tab(i)),
+                  ],
+                ),
               ),
             ),
           ),
         ),
       );
-}
 
+  Widget _tab(int tab) {
+    final selected = tab == index;
+    final color = selected
+        ? primaryGreenAccent
+        : veterinary ? const Color(0xFF94A3B8) : neutralSlate;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onSelect(tab),
+        child: TweenAnimationBuilder<Color?>(
+          tween: ColorTween(end: color),
+          duration: Duration(milliseconds: veterinary ? 0 : 250),
+          builder: (context, animated, _) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: veterinary ? 32 : 20,
+                height: veterinary ? 4 : 3,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: selected ? primaryGreenAccent : Colors.transparent,
+                    borderRadius: veterinary
+                        ? const BorderRadius.vertical(bottom: Radius.circular(4))
+                        : BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              SizedBox(height: veterinary ? 6 : 4),
+              SvgIcon(icons[tab], size: 24, color: animated ?? color),
+              SizedBox(height: veterinary ? 4 : 3),
+              Text(
+                labels[tab],
+                textAlign: TextAlign.center,
+                style: poppinsStyle(
+                  fontSize: 11,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: animated ?? color,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 class _RancherTabs extends StatefulWidget {
   const _RancherTabs();
 
@@ -359,9 +426,11 @@ class _RancherTabsState extends State<_RancherTabs> {
     final vm = context.read<LivestockViewModel>();
     return _ShellScaffold(
       index: _index,
-      onSelect: (value) => setState(() => _index = value),
+      onSelect: (value) {
+        if (value != _index) setState(() => _index = value);
+      },
       labels: [l.ls_tab_home, l.ls_tab_cattle, l.ls_tab_vets, l.ls_tab_profile],
-      icons: const ['ic_home', 'ic_cow', 'ic_users', 'ic_user'],
+      icons: const ['ic_home', 'ic_cow', 'ic_stethoscope', 'ic_user'],
       children: [
         RancherHomeScreen(
           profileName: profile.name,
@@ -369,7 +438,9 @@ class _RancherTabsState extends State<_RancherTabs> {
           children: [
             LivestockHomeSummary(
               value: livestock.uiState.capacity,
-              onInventory: () => setState(() => _index = 1),
+              onInventory: () {
+                if (_index != 1) setState(() => _index = 1);
+              },
               onRetry: vm.refreshFoundation,
               onRegister: () => context.push('/rancher/new-animal'),
               onInvite: () => context.push('/rancher/invite'),
@@ -378,6 +449,7 @@ class _RancherTabsState extends State<_RancherTabs> {
                 onSelect: (visit) => context.push('/rancher/visit/${visit.visit.id}'),
               ),
               recentContent: _RecentCareHome(
+                active: _index == 0,
                 onAll: () => context.push('/rancher/recent-care'),
               ),
             ),
@@ -402,7 +474,9 @@ class _RancherTabsState extends State<_RancherTabs> {
 }
 
 class _RecentCareHome extends StatefulWidget {
-  const _RecentCareHome({required this.onAll});
+  const _RecentCareHome({required this.active, required this.onAll});
+
+  final bool active;
 
   final VoidCallback onAll;
 
@@ -410,13 +484,53 @@ class _RecentCareHome extends StatefulWidget {
   State<_RecentCareHome> createState() => _RecentCareHomeState();
 }
 
-class _RecentCareHomeState extends State<_RecentCareHome> {
+class _RecentCareHomeState extends State<_RecentCareHome> with RouteAware {
+  ModalRoute<dynamic>? _route;
+  RouteObserver<ModalRoute<dynamic>>? _observer;
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => context.read<RecentCareViewModel>().load());
+    _lifecycle = AppLifecycleListener(onResume: _reload);
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != _route) {
+      _observer?.unsubscribe(this);
+      _route = route;
+      _observer = context.read<RouteObserver<ModalRoute<dynamic>>>();
+      if (route != null) _observer!.subscribe(this, route);
+      _reload();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _RecentCareHome oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active) _reload();
+  }
+
+  @override
+  void didPopNext() => _reload();
+
+  void _reload() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.active && _route?.isCurrent == true) {
+        context.read<RecentCareViewModel>().load(reloadAfterCurrent: true);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    _observer?.unsubscribe(this);
+    super.dispose();
+  }
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -434,9 +548,10 @@ class _RecentCareHomeState extends State<_RecentCareHome> {
             ),
           ],
         ),
-        if (state.error != null) LsNotice(l.care_unavailable),
+        if (state.loading && state.entries.isEmpty) LsLoading(l.lk_loading),
+        if (state.error != null) LsNotice(careFailureText(l, state.error!), error: true),
         if (!state.enabled) LsNotice(l.care_unavailable),
-        if (state.enabled && state.entries.isEmpty && !state.loading) LsNotice(l.clinical_recent_empty),
+        if (state.enabled && state.entries.isEmpty && !state.loading && state.error == null) LsNotice(l.clinical_recent_empty),
         for (final entry in state.entries.take(2))
           Container(
             margin: const EdgeInsets.only(bottom: 6),
@@ -484,15 +599,19 @@ class _VetTabsState extends State<_VetTabs> {
     final profile = context.read<AppContainer>().profile.value!;
     return _ShellScaffold(
       index: _index,
-      onSelect: (value) => setState(() => _index = value),
+      onSelect: (value) {
+        if (value != _index) setState(() => _index = value);
+      },
       labels: [l.lk_home, l.lk_agenda, l.lk_farmers, l.lk_profile],
-      icons: const ['ic_home', 'link_calendar_official', 'ic_users', 'ic_user'],
+      icons: const ['ic_home', 'ic_calendar', 'ic_users', 'ic_user'],
+      veterinary: true,
       children: [
         VeterinaryHome(
           profileName: profile.name,
           profileInitials: livestockInitials(profile.name, profile.lastName),
           onFarmers: () => setState(() => _index = 2),
           onInvitations: () => context.push('/vet/invitations'),
+          onRegisterCare: () => context.push('/vet/care-new'),
           onAccount: () => setState(() => _index = 3),
           onSchedule: () => context.push('/vet/agenda/new'),
           onAgenda: () => setState(() => _index = 1),
@@ -523,6 +642,18 @@ String _vetName(BuildContext context) {
 }
 
 List<GoRoute> _rancherRoutes() => [
+        GoRoute(
+          path: '/rancher/animal/:id/history',
+          builder: (context, state) {
+            final animal = state.pathParameters['id']!;
+            return CareHistoryScreen(
+              farmerId: context.read<AppContainer>().profile.value!.id,
+              animalId: animal,
+              onBack: context.pop,
+              onCare: (care) => context.push('/rancher/care/$animal/$care'),
+            );
+          },
+        ),
       GoRoute(
         path: '/rancher/new-animal',
         builder: (context, state) {
@@ -605,6 +736,16 @@ List<GoRoute> _rancherRoutes() => [
     ];
 
 List<GoRoute> _vetRoutes() => [
+        GoRoute(
+          path: '/vet/care-new',
+          builder: (context, state) => CareTargetScreen(
+            repository: context.read<AppContainer>().linking,
+            onBack: context.pop,
+            onSelect: (farmer, animal) async {
+              await context.push<void>('/vet/rancher/$farmer/animals/$animal/care-new');
+            },
+          ),
+        ),
       GoRoute(
         path: '/vet/agenda/new',
         builder: (context, state) => VisitScheduleScreen(
@@ -814,6 +955,7 @@ class _RancherAnimalDetailState extends State<_RancherAnimalDetail> {
       },
       onDeactivate: vm.deactivateAnimal,
       onReloadMutation: () => vm.reloadMutation(widget.id),
+      onHistory: () => context.push('/rancher/animal/${widget.id}/history'),
       onConsumeMutation: vm.consumeMutation,
       observations: (_) => ObservationSection(
         id: widget.id,
